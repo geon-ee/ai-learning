@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2024년 한반도 주변 해수면 온도(SST) 분석</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0284c7;
+      --warn-bg: #fef2f2;
+      --warn-border: #fecaca;
+      --warn-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 20px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      margin: 0 0 6px;
+      font-size: 1.1rem;
+    }
+    .meta {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      margin-bottom: 16px;
+    }
+    .kpi-grid .card {
+      margin-bottom: 0;
+    }
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .anomaly-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+      margin-bottom: 12px;
+    }
+    .anomaly-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+    }
+    .anomaly-box.highlight {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+    .anomaly-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-size: 0.88rem;
+    }
+    .anomaly-box.highlight .anomaly-title {
+      color: var(--warn-text);
+    }
+    .viz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .viz-grid .card {
+      margin-bottom: 0;
+    }
+    .viz-card p {
+      margin: 0 0 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .viz-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+    .warn {
+      color: #b91c1c;
+      font-size: 0.85rem;
+    }
+    .pos {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+    .neg {
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+    th, td {
+      padding: 8px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    tr:hover td {
+      background: #f8fafc;
+    }
+    footer {
+      margin-top: 22px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px;">
+      <div>
+        <h1>2024년 한반도 주변 해수면 온도(SST) 분석</h1>
+        <p class="meta">데이터: sst.day.mean.2024.nc (0.25° 일평균, 2024-01-01 ~ 2024-12-31, 총 366일) · 유효 범위: -3.0 ~ 45.0°C · 단위: °C</p>
+      </div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="sst_2024_global_interactive.html" style="color: #0284c7; text-decoration: none; font-size: 0.9rem; font-weight: 700;">전 세계 탐색기 열기 →</a>
+        <a href="sst_2024_interactive.html" style="color: #0284c7; text-decoration: none; font-size: 0.9rem; font-weight: 700;">한반도 탐색기 열기 →</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+        <div class="card kpi">
+          <div class="kpi-label">영역 연중 최저 월평균</div>
+          <div class="kpi-value">11.9°C</div>
+          <div class="kpi-sub">2024년 3월 (28~46°N, 118~138°E)</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">영역 연중 최고 월평균</div>
+          <div class="kpi-value">28.1°C</div>
+          <div class="kpi-sub">2024년 8월 기준</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">영역 내 30°C↑ 관측일</div>
+          <div class="kpi-value">79일</div>
+          <div class="kpi-sub">최고 33.83°C (2024-08-15)</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">동해 연평균 / ≥28°C</div>
+          <div class="kpi-value">18.6°C</div>
+          <div class="kpi-sub">28°C↑ 16일 · 연교차 19.7°C</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">서해 연평균 / ≥28°C</div>
+          <div class="kpi-value">17.8°C</div>
+          <div class="kpi-sub">28°C↑ 51일 · 연교차 21.5°C</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">남해 연평균 / ≥28°C</div>
+          <div class="kpi-value">21.0°C</div>
+          <div class="kpi-sub">28°C↑ 55일 · 연교차 16.0°C</div>
+        </div>
+    </section>
+
+    <section class="card">
+      <h2>이상 수치 · 극값 · 데이터 품질 요약</h2>
+      <p style="margin: 0; font-size: 0.85rem; color: var(--muted);">
+        한반도 주변(28~46°N, 118~138°E) 영역 결측률: <strong>41.34%</strong> (대부분 육지) ·
+        동·서·남해 대표 지점 결측: <strong>0일</strong>
+      </p>
+      <div class="anomaly-grid">
+        <div class="anomaly-box highlight">
+          <div class="anomaly-title">초고수온 극값 (&gt;33°C)</div>
+          영역 최고 <strong>33.83°C</strong> (2024-08-15, 30.125°N, 120.625°E)<br />
+          33°C 초과 격자·일수 합계: <strong>6개</strong> · 30°C↑ 관측일: <strong>79일</strong>
+        </div>
+        <div class="anomaly-box">
+          <div class="anomaly-title">물리적 하한 클리핑 (-1.8°C)</div>
+          영역 최저 <strong>-1.80°C</strong> (2024-01-20, 40.375°N, 122.125°E)<br />
+          -1.8°C 미만: <strong>0개</strong> · 하한선 도달 격자·일수: <strong>22개</strong>
+        </div>
+        <div class="anomaly-box highlight">
+          <div class="anomaly-title">9월 20→21일 동·서해 동시 급락</div>
+          동해 <strong>-2.03°C</strong>, 서해 <strong>-1.05°C</strong>로 같은 날 연중 최대 급락을 기록했습니다.
+          강한 한기·기상 이벤트 유입 가능성이 높은 특이 구간입니다.
+        </div>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>해역</th>
+              <th>≥28°C 일수 (최장 연속)</th>
+              <th>≥30°C 일수</th>
+              <th>연중 최저일</th>
+              <th>연중 최고일</th>
+              <th>최대 일일 급등</th>
+              <th>최대 일일 급락</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>동해</td>
+              <td>16일 (16일 연속)</td>
+              <td>0일</td>
+              <td>9.77°C (03-06)</td>
+              <td>29.46°C (08-15)</td>
+              <td class="pos">+0.95°C (07-09→07-10)</td>
+              <td class="neg">-2.03°C (09-20→09-21)</td>
+            </tr>
+            <tr>
+              <td>서해</td>
+              <td>51일 (51일 연속)</td>
+              <td>4일</td>
+              <td>9.00°C (03-19)</td>
+              <td>30.51°C (08-18)</td>
+              <td class="pos">+1.07°C (08-02→08-03)</td>
+              <td class="neg">-1.05°C (09-20→09-21)</td>
+            </tr>
+            <tr>
+              <td>남해</td>
+              <td>55일 (55일 연속)</td>
+              <td>15일</td>
+              <td>14.89°C (03-05)</td>
+              <td>30.84°C (08-09)</td>
+              <td class="pos">+0.77°C (07-13→07-14)</td>
+              <td class="neg">-1.08°C (11-28→11-29)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="viz-grid">
+      <article class="card viz-card">
+        <h2>월평균 SST 변화 애니메이션</h2>
+        <p>한반도 주변(28~46°N, 118~138°E) 1월~12월 월평균 분포와 5°C 등온선</p>
+        
+        <img src="sst_2024_korea_monthly.gif" alt="2024년 한반도 주변 월평균 SST 변화 GIF" />
+      </article>
+
+      <article class="card viz-card">
+        <h2>동해 · 서해 · 남해 수온 비교</h2>
+        <p>해역별 대표 지점의 일별 수온(연한 선), 월평균 추이(굵은 선), 28°C 고수온 기준선</p>
+        <img src="sst_2024_sea_comparison.png" alt="2024년 동해 서해 남해 수온 비교 그래프" />
+      </article>
+
+      <article class="card viz-card">
+        <h2>고수온 일수 (≥28°C) 공간 분포</h2>
+        <p>영역 최장: 134일 (28.12°N, 130.62°E) · 대표 지점 라벨은 연간 28°C 이상 일수</p>
+        <img src="sst_2024_hot_days.png" alt="2024년 고수온 일수 공간 분포 지도" />
+      </article>
+
+      <article class="card viz-card">
+        <h2>연교차 (일별 최고 − 최저) 공간 분포</h2>
+        <p>영역 최대 연교차: 32.2°C (37.12°N, 119.38°E) · 등치선 5°C 간격</p>
+        <img src="sst_2024_annual_range.png" alt="2024년 연교차 공간 분포 지도" />
+      </article>
+    </section>
+
+    <section class="card viz-card">
+      <h2>일일 수온 변동폭 (ΔSST = 당일 − 전일) 및 급변 이벤트</h2>
+      <p>각 해역의 연중 최대 급등/급락 시점을 점으로 표시했으며, 9월 20→21일 동·서해 동시 급락 구간을 강조했습니다.</p>
+      <img src="sst_2024_daily_change.png" alt="2024년 일일 수온 변동폭 그래프" />
+    </section>
+
+    <section class="card viz-card">
+      <h2>부산 남쪽 앞바다 (34.625°N, 129.125°E) 366일 수온 분석</h2>
+      <p>25°C 이상 <strong>80일</strong> · 28°C 이상 <strong>53일</strong> · 최고 30.11°C (08-08) · 최저 13.85°C (03-05) · 최대 급등 +0.93°C (06-26→27) · 최대 급락 -1.05°C (06-22→23)</p>
+      <img src="sst_2024_busan_daily.png" alt="2024년 부산 남쪽 일별 SST 그래프" />
+    </section>
+
+    <section class="card viz-card">
+      <h2>겨울(2월) vs 여름(8월) 한반도 수온 히트맵 비교</h2>
+      <p>2월 영역 평균 <strong>12.1°C</strong> (-1.3~23.1°C) · 8월 영역 평균 <strong>28.1°C</strong> (17.0~32.1°C) · 검은 점은 부산 남쪽(34.625°N, 129.125°E)</p>
+      <img src="sst_2024_feb_vs_aug.png" alt="2024년 2월과 8월 한반도 SST 비교 히트맵" />
+    </section>
+
+    <section class="card viz-card">
+      <h2>전 지구 3.8억 칸 GPU 마스크 &amp; CPU vs RTX 5060 속도 비교</h2>
+      <p>전체 366×720×1,440 (379,468,800칸, 1.41 GB float32) 실측: CPU <strong>1,964 ms</strong> vs GPU 순수 연산 <strong>297 ms (6.6×)</strong> · 전송+연산 <strong>490 ms (4.0×)</strong> · 전 지구 ≥28°C 최고 비율 <strong>19.25%</strong> (2024-04-25, 바다 칸 기준 / 육지 포함 시 12.83%로 과소평가)</p>
+      <img src="sst_2024_global_gpu_bench.png" alt="CPU vs RTX 5060 속도 비교 및 전 지구 28도 이상 해역 비율" />
+    </section>
+
+    <section class="card">
+      <h2>권역별 박스 평균 · 간이 열파 (상위 10% 5일↑ 연속) · 9/20→21 급락 사건</h2>
+      <p style="margin: 0 0 10px; font-size: 0.85rem; color: var(--muted);">
+        한 지점이 아니라 동해·서해·남해 박스 전체 평균으로 계산한 추이입니다. 음영 구간은 각 해역의 연간 상위 10%(P90) 이상이 5일 이상 이어진 자체 기준 고수온 이벤트입니다.
+      </p>
+      <div class="viz-grid" style="margin-bottom: 14px;">
+        <div class="viz-card">
+          <img src="sst_2024_box_comparison.png" alt="2024년 권역별 박스 평균 SST 및 간이 열파 그래프" />
+        </div>
+        <div class="viz-card">
+          <img src="sst_2024_sep21_drop_map.png" alt="2024년 9월 20일에서 21일 급락 공간 분포 지도" />
+        </div>
+      </div>
+      <div style="overflow-x: auto; margin-bottom: 14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>해역 (박스 범위)</th>
+              <th>연평균</th>
+              <th>P90 기준</th>
+              <th>≥28°C 일수</th>
+              <th>간이 열파 구간 (5일↑ 연속)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>동해 (35.5~40.5°N, 129.0~134.0°E)</td>
+              <td>17.87°C</td>
+              <td>26.93°C</td>
+              <td>11일</td>
+              <td style="text-align:right;">08-04~09-02 (30일), 09-10~09-14 (5일)</td>
+            </tr>
+            <tr>
+              <td>서해 (34.5~38.5°N, 122.0~126.5°E)</td>
+              <td>16.68°C</td>
+              <td>27.68°C</td>
+              <td>24일</td>
+              <td style="text-align:right;">08-13~09-04 (23일), 09-09~09-14 (6일)</td>
+            </tr>
+            <tr>
+              <td>남해 (33.0~35.0°N, 126.0~130.0°E)</td>
+              <td>20.74°C</td>
+              <td>29.19°C</td>
+              <td>56일</td>
+              <td style="text-align:right;">08-04~08-29 (26일), 09-10~09-20 (11일)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 style="margin: 12px 0 6px; font-size: 0.98rem;">권역 박스 평균 일일 급변 TOP 10 (|ΔSST| 기준)</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>순위</th>
+              <th>해역</th>
+              <th>날짜 변화</th>
+              <th>변동폭 (ΔSST)</th>
+              <th>당일 수온</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>서해</td><td>2024-09-20 → 09-21</td><td class="neg">-1.07°C</td><td>26.95°C</td></tr>
+            <tr><td>2</td><td>동해</td><td>2024-09-20 → 09-21</td><td class="neg">-0.93°C</td><td>26.25°C</td></tr>
+            <tr><td>3</td><td>남해</td><td>2024-10-31 → 11-01</td><td class="neg">-0.84°C</td><td>22.75°C</td></tr>
+            <tr><td>4</td><td>서해</td><td>2024-10-21 → 10-22</td><td class="neg">-0.80°C</td><td>20.44°C</td></tr>
+            <tr><td>5</td><td>서해</td><td>2024-08-02 → 08-03</td><td class="pos">+0.68°C</td><td>27.15°C</td></tr>
+            <tr><td>6</td><td>서해</td><td>2024-08-01 → 08-02</td><td class="pos">+0.64°C</td><td>26.47°C</td></tr>
+            <tr><td>7</td><td>남해</td><td>2024-06-12 → 06-13</td><td class="pos">+0.63°C</td><td>22.15°C</td></tr>
+            <tr><td>8</td><td>동해</td><td>2024-09-21 → 09-22</td><td class="neg">-0.61°C</td><td>25.64°C</td></tr>
+            <tr><td>9</td><td>서해</td><td>2024-10-01 → 10-02</td><td class="neg">-0.61°C</td><td>24.22°C</td></tr>
+            <tr><td>10</td><td>서해</td><td>2024-04-27 → 04-28</td><td class="pos">+0.58°C</td><td>12.59°C</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card viz-card">
+      <h2>366일 전체 일별 SST 타임랩스 (Animated WebP)</h2>
+      <p>월평균 12프레임 GIF 대신 2024년 1월 1일 ~ 12월 31일 매일의 변화를 약 18 FPS(20초 루프)로 재생합니다.</p>
+      <img src="sst_2024_korea_daily.webp" alt="2024년 한반도 주변 366일 일별 SST 타임랩스" />
+    </section>
+
+    <section class="card">
+      <h2>추출된 경량 데이터 파일 (CSV / JSON)</h2>
+      <ul style="margin: 8px 0 0; padding-left: 18px; font-size: 0.9rem; line-height: 1.8;">
+        <li><a href="busan_sst_2024_daily.csv" style="color: #0284c7;">busan_sst_2024_daily.csv</a> — 부산 남쪽 단일 지점 2024년 일별 수온 (15.9 KB)</li>
+        <li><a href="busan_grid12x12_2024.csv" style="color: #0284c7;">busan_grid12x12_2024.csv</a> — 부산 주변 12×12 격자 × 366일 (52,704행, 1.59 MB)</li>
+        <li><a href="sst_2024_global_hot28_daily.csv" style="color: #0284c7;">sst_2024_global_hot28_daily.csv</a> — 전 지구 일별 ≥28°C 바다 칸 수 및 비율(%)</li>
+        <li><a href="sst_2024_global_gpu_bench.json" style="color: #0284c7;">sst_2024_global_gpu_bench.json</a> — RTX 5060 GPU 벤치마크 실측 요약</li>
+        <li><a href="sst_2024_deep_analysis.json" style="color: #0284c7;">sst_2024_deep_analysis.json</a> — 권역 박스 요약, 간이 열파 구간, TOP 10 급변 이벤트</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>월별 평균 수온 요약 (°C)</h2>
+      <p style="margin: 0 0 8px; font-size: 0.84rem; color: var(--muted);">
+        동해 (37.38°N, 129.88°E) ·
+        서해 (35.88°N, 124.88°E) ·
+        남해 (33.88°N, 127.88°E)
+      </p>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>월</th>
+              <th>한반도 주변 평균</th>
+              <th>동해</th>
+              <th>서해</th>
+              <th>남해</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1월</td>
+              <td>13.29</td>
+              <td>13.07</td>
+              <td>10.49</td>
+              <td>16.46</td>
+            </tr>
+            <tr>
+              <td>2월</td>
+              <td>12.05</td>
+              <td>10.51</td>
+              <td>9.64</td>
+              <td>15.68</td>
+            </tr>
+            <tr>
+              <td>3월</td>
+              <td>11.90</td>
+              <td>11.43</td>
+              <td>9.50</td>
+              <td>15.48</td>
+            </tr>
+            <tr>
+              <td>4월</td>
+              <td>14.37</td>
+              <td>15.55</td>
+              <td>12.02</td>
+              <td>16.88</td>
+            </tr>
+            <tr>
+              <td>5월</td>
+              <td>17.30</td>
+              <td>17.06</td>
+              <td>15.85</td>
+              <td>18.81</td>
+            </tr>
+            <tr>
+              <td>6월</td>
+              <td>21.18</td>
+              <td>20.38</td>
+              <td>21.93</td>
+              <td>21.46</td>
+            </tr>
+            <tr>
+              <td>7월</td>
+              <td>24.64</td>
+              <td>22.02</td>
+              <td>23.87</td>
+              <td>24.51</td>
+            </tr>
+            <tr>
+              <td>8월</td>
+              <td>28.14</td>
+              <td>28.04</td>
+              <td>29.11</td>
+              <td>29.96</td>
+            </tr>
+            <tr>
+              <td>9월</td>
+              <td>26.91</td>
+              <td>26.17</td>
+              <td>28.40</td>
+              <td>28.84</td>
+            </tr>
+            <tr>
+              <td>10월</td>
+              <td>23.19</td>
+              <td>21.78</td>
+              <td>22.93</td>
+              <td>25.21</td>
+            </tr>
+            <tr>
+              <td>11월</td>
+              <td>19.79</td>
+              <td>20.49</td>
+              <td>17.50</td>
+              <td>21.52</td>
+            </tr>
+            <tr>
+              <td>12월</td>
+              <td>15.79</td>
+              <td>16.50</td>
+              <td>12.35</td>
+              <td>17.48</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      원본 파일: sst.day.mean.2024.nc (읽기 전용 사용) · 생성 스크립트: make_sst_gif.py, make_sst_report.py
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,893 @@
+{
+  "vessel_presets": {
+    "small_fishing": {
+      "name_ko": "소형 어선 (<20톤)",
+      "desc": "저파고(1.5m+)·해무(저시정)에 극도로 취약",
+      "w_fog": 0.45,
+      "w_sea": 0.45,
+      "w_therm": 0.1,
+      "wave_scale": 1.55,
+      "alert_threshold": 45.0
+    },
+    "coastal_ferry": {
+      "name_ko": "연안 여객선",
+      "desc": "해무 통제·중파고(2.5m+)에 민감",
+      "w_fog": 0.45,
+      "w_sea": 0.4,
+      "w_therm": 0.15,
+      "wave_scale": 1.2,
+      "alert_threshold": 50.0
+    },
+    "standard": {
+      "name_ko": "표준 종합 기준",
+      "desc": "일반 상선·종합 해역 모니터링 기본 가중치",
+      "w_fog": 0.35,
+      "w_sea": 0.45,
+      "w_therm": 0.2,
+      "wave_scale": 1.0,
+      "alert_threshold": 55.0
+    },
+    "large_container": {
+      "name_ko": "대형 컨테이너선",
+      "desc": "고파랑(4m+)·강풍·해빙/결빙 및 고수온(생물부착) 중심",
+      "w_fog": 0.2,
+      "w_sea": 0.5,
+      "w_therm": 0.3,
+      "wave_scale": 0.85,
+      "alert_threshold": 60.0
+    }
+  },
+  "raw_audits": [
+    {
+      "port_id": "mokpo",
+      "port_name": "목포·진도 해역",
+      "date": "2024-07-09",
+      "day_idx": 190,
+      "reason": "장마 정체전선기 남서해 짙은 이류무 피크",
+      "grid_coord": {
+        "lat": 34.375,
+        "lon": 125.875
+      },
+      "raw_inputs": {
+        "sst_c": 20.61,
+        "t_air_c": 24.317,
+        "dt_air_sst_c": 3.707,
+        "rhum_pct": 95.24,
+        "wspd_ms": 8.19,
+        "slp_hpa": 1003.98,
+        "icec_pct": 0.0,
+        "wave_m": 1.48
+      },
+      "formula_steps": {
+        "rh_score": 1.0,
+        "adv_fog": 0.9268,
+        "steam_fog": 0.0,
+        "wind_mod": 1.0,
+        "fog_risk_calc": 94.88,
+        "sea_risk_calc": 23.76,
+        "thermal_ice_calc": 0.0,
+        "composite_calc": 71.94
+      },
+      "dashboard_values": {
+        "fog_risk": 94.9,
+        "sea_risk": 23.8,
+        "thermal_ice_risk": 0.0,
+        "composite_risk": 71.9
+      },
+      "abs_diff": 0.0366,
+      "status": "PASS"
+    },
+    {
+      "port_id": "jeju",
+      "port_name": "제주 해협",
+      "date": "2024-11-27",
+      "day_idx": 331,
+      "reason": "전 해상 풍랑경보·여객선 통제 피크 (실측 파고 4.96m)",
+      "grid_coord": {
+        "lat": 33.625,
+        "lon": 126.625
+      },
+      "raw_inputs": {
+        "sst_c": 18.53,
+        "t_air_c": 8.965,
+        "dt_air_sst_c": -9.565,
+        "rhum_pct": 73.3,
+        "wspd_ms": 10.49,
+        "slp_hpa": 1016.13,
+        "icec_pct": 0.0,
+        "wave_m": 4.96
+      },
+      "formula_steps": {
+        "rh_score": 0.2766,
+        "adv_fog": 0.0,
+        "steam_fog": 0.4823,
+        "wind_mod": 0.8343,
+        "fog_risk_calc": 14.72,
+        "sea_risk_calc": 70.37,
+        "thermal_ice_calc": 0.0,
+        "composite_calc": 55.27
+      },
+      "dashboard_values": {
+        "fog_risk": 14.7,
+        "sea_risk": 70.4,
+        "thermal_ice_risk": 0.0,
+        "composite_risk": 55.3
+      },
+      "abs_diff": 0.0303,
+      "status": "PASS"
+    },
+    {
+      "port_id": "bering",
+      "port_name": "베링 해협(북극항로)",
+      "date": "2024-03-31",
+      "day_idx": 90,
+      "reason": "북극항로 동절기 해빙 최대 피크",
+      "grid_coord": {
+        "lat": 65.625,
+        "lon": 191.125
+      },
+      "raw_inputs": {
+        "sst_c": -1.75,
+        "t_air_c": -16.033,
+        "dt_air_sst_c": -14.283,
+        "rhum_pct": 91.71,
+        "wspd_ms": 13.48,
+        "slp_hpa": 998.69,
+        "icec_pct": 94.0,
+        "wave_m": null
+      },
+      "formula_steps": {
+        "rh_score": 0.8902,
+        "adv_fog": 0.0,
+        "steam_fog": 0.78,
+        "wind_mod": 0.5027,
+        "fog_risk_calc": 37.86,
+        "sea_risk_calc": 59.42,
+        "thermal_ice_calc": 100.0,
+        "composite_calc": 82.0
+      },
+      "dashboard_values": {
+        "fog_risk": 37.9,
+        "sea_risk": 59.4,
+        "thermal_ice_risk": 100.0,
+        "composite_risk": 82.0
+      },
+      "abs_diff": 0.0048,
+      "status": "PASS"
+    }
+  ],
+  "vessel_sensitivity": [
+    {
+      "port_id": "incheon",
+      "port_name": "인천항 외해",
+      "region": "korea",
+      "small_fishing": 54,
+      "coastal_ferry": 33,
+      "standard": 15,
+      "large_container": 4
+    },
+    {
+      "port_id": "mokpo",
+      "port_name": "목포·진도 해역",
+      "region": "korea",
+      "small_fishing": 54,
+      "coastal_ferry": 35,
+      "standard": 22,
+      "large_container": 5
+    },
+    {
+      "port_id": "jeju",
+      "port_name": "제주 해협",
+      "region": "korea",
+      "small_fishing": 49,
+      "coastal_ferry": 6,
+      "standard": 1,
+      "large_container": 0
+    },
+    {
+      "port_id": "busan",
+      "port_name": "부산항·대한해협",
+      "region": "korea",
+      "small_fishing": 58,
+      "coastal_ferry": 22,
+      "standard": 4,
+      "large_container": 0
+    },
+    {
+      "port_id": "pohang",
+      "port_name": "포항·동해중부",
+      "region": "korea",
+      "small_fishing": 73,
+      "coastal_ferry": 35,
+      "standard": 11,
+      "large_container": 2
+    },
+    {
+      "port_id": "good_hope",
+      "port_name": "희망봉 해역",
+      "region": "global",
+      "small_fishing": 204,
+      "coastal_ferry": 78,
+      "standard": 17,
+      "large_container": 0
+    },
+    {
+      "port_id": "dover",
+      "port_name": "도버 해협·북해",
+      "region": "global",
+      "small_fishing": 33,
+      "coastal_ferry": 7,
+      "standard": 0,
+      "large_container": 0
+    },
+    {
+      "port_id": "bering",
+      "port_name": "베링 해협(북극항로)",
+      "region": "global",
+      "small_fishing": 255,
+      "coastal_ferry": 209,
+      "standard": 188,
+      "large_container": 172
+    }
+  ],
+  "threshold_sensitivity": [
+    {
+      "port_id": "incheon",
+      "port_name": "인천항 외해",
+      "th_45": 40,
+      "th_50": 28,
+      "th_55": 15,
+      "th_60": 11,
+      "th_65": 5
+    },
+    {
+      "port_id": "mokpo",
+      "port_name": "목포·진도 해역",
+      "th_45": 36,
+      "th_50": 30,
+      "th_55": 22,
+      "th_60": 15,
+      "th_65": 9
+    },
+    {
+      "port_id": "busan",
+      "port_name": "부산항·대한해협",
+      "th_45": 22,
+      "th_50": 13,
+      "th_55": 4,
+      "th_60": 2,
+      "th_65": 0
+    },
+    {
+      "port_id": "good_hope",
+      "port_name": "희망봉 해역",
+      "th_45": 63,
+      "th_50": 40,
+      "th_55": 17,
+      "th_60": 7,
+      "th_65": 0
+    },
+    {
+      "port_id": "bering",
+      "port_name": "베링 해협(북극항로)",
+      "th_45": 217,
+      "th_50": 198,
+      "th_55": 188,
+      "th_60": 176,
+      "th_65": 164
+    }
+  ],
+  "spatial_shift_sensitivity": [
+    {
+      "port_id": "mokpo",
+      "port_name": "목포·진도 해역",
+      "shift_desc": "서쪽 외해 (-0.25° lon)",
+      "orig_grid": "34.375°N, 125.875°E",
+      "shifted_grid": "34.375°N, 125.625°E",
+      "orig_high_days": 22,
+      "shifted_high_days": 15,
+      "delta_days": -7,
+      "orig_mean_risk": 22.8,
+      "shifted_mean_risk": 22.1
+    },
+    {
+      "port_id": "incheon",
+      "port_name": "인천항 외해",
+      "shift_desc": "서쪽 외해 (-0.25° lon)",
+      "orig_grid": "37.125°N, 126.125°E",
+      "shifted_grid": "37.125°N, 125.875°E",
+      "orig_high_days": 15,
+      "shifted_high_days": 20,
+      "delta_days": 5,
+      "orig_mean_risk": 22.1,
+      "shifted_mean_risk": 22.6
+    },
+    {
+      "port_id": "pohang",
+      "port_name": "포항·동해중부",
+      "shift_desc": "동쪽 외해 (+0.25° lon)",
+      "orig_grid": "36.125°N, 129.625°E",
+      "shifted_grid": "36.125°N, 129.875°E",
+      "orig_high_days": 11,
+      "shifted_high_days": 12,
+      "delta_days": 1,
+      "orig_mean_risk": 23.0,
+      "shifted_mean_risk": 23.0
+    },
+    {
+      "port_id": "busan",
+      "port_name": "부산항·대한해협",
+      "shift_desc": "남쪽 외해 (-0.25° lat)",
+      "orig_grid": "34.875°N, 129.125°E",
+      "shifted_grid": "34.625°N, 129.125°E",
+      "orig_high_days": 4,
+      "shifted_high_days": 3,
+      "delta_days": -1,
+      "orig_mean_risk": 22.8,
+      "shifted_mean_risk": 23.0
+    },
+    {
+      "port_id": "jeju",
+      "port_name": "제주 해협",
+      "shift_desc": "남쪽 외해 (-0.25° lat)",
+      "orig_grid": "33.625°N, 126.625°E",
+      "shifted_grid": "33.625°N, 126.875°E",
+      "orig_high_days": 1,
+      "shifted_high_days": 1,
+      "delta_days": 0,
+      "orig_mean_risk": 23.4,
+      "shifted_mean_risk": 23.7
+    }
+  ],
+  "aggregation_and_missingness": {
+    "grid_denominator_audits": [
+      {
+        "key": "korea",
+        "label": "한반도·동북아 0.25°",
+        "days": 366,
+        "ocean_cells": 8965,
+        "land_cells": 7835,
+        "comp_nan_on_ocean": 0,
+        "comp_non_nan_on_land": 0,
+        "icec_non_nan_on_land": 0,
+        "icec_zero_ocean_cells": 3202714,
+        "icec_ocean_mean_pct": 1.325,
+        "icec_if_drop_zero_pct": 55.381,
+        "high_risk_grid_days_3d": 79994,
+        "total_ocean_grid_days_3d": 3281190,
+        "high_risk_3d_pct": 2.44,
+        "status": "PASS"
+      },
+      {
+        "key": "global",
+        "label": "전 지구 1.0°",
+        "days": 366,
+        "ocean_cells": 43063,
+        "land_cells": 21737,
+        "comp_nan_on_ocean": 0,
+        "comp_non_nan_on_land": 0,
+        "icec_non_nan_on_land": 0,
+        "icec_zero_ocean_cells": 12801549,
+        "icec_ocean_mean_pct": 16.279,
+        "icec_if_drop_zero_pct": 86.696,
+        "high_risk_grid_days_3d": 3027019,
+        "total_ocean_grid_days_3d": 15761058,
+        "high_risk_3d_pct": 19.21,
+        "status": "PASS"
+      }
+    ],
+    "unit_distinction_note": "항만별 고위험 '일수'는 단일 항만 격자의 1차원 시계열 합(최대 366일)이고, 해역 '고위험 격자×날짜 조합'은 바다 격자 수 × 366일의 3차원 합(한반도 8,965×366=3,281,190, 전구 43,063×366=15,761,058)으로 엄격히 구분합니다.",
+    "missing_intersection_policy": {
+      "total_ports": 18,
+      "full_366d_common_ports": 17,
+      "ports_with_missing_wave": [
+        {
+          "port_id": "bering",
+          "port_name": "베링 해협(북극항로)",
+          "missing": {
+            "sst": 0,
+            "t_air": 0,
+            "rhum": 0,
+            "wspd": 0,
+            "slp": 0,
+            "icec": 0,
+            "wave_m": 164,
+            "composite_risk": 0
+          }
+        }
+      ],
+      "policy_summary": "SST·기온·습도·바람·기압 5개 변수는 전 항만 366/366일 공통 유효(결측 0일). 해빙(icec)은 무빙 바다 0%를 유효값으로 분모에 포함하고 육지만 NaN 제외. Open-Meteo 실측 파고(wave_m)는 베링 해협 결빙기 164일에 null(결측)이 발생하며, 0m로 대체하지 않고 파고 유효일(202일 교집합)만 파고(55%)+바람·기압(45%)을 결합하고, 결빙기 파고 결측일은 바람·기압 위험도와 해빙 위험도로 산출합니다."
+    }
+  },
+  "cpu_gpu_parity": {
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5060",
+    "pytorch_version": "2.11.0+cu128",
+    "dtype": "float32 (eval, no autocast)",
+    "test_date": "2024-11-27",
+    "checks": [
+      {
+        "model": "U-Net v2 (한반도 0.25°, t+1일)",
+        "checkpoint": "unet_korea_v2_t1.pt",
+        "test_date": "2024-11-27",
+        "n_compared": 8965,
+        "unit": "바다 격자",
+        "max_abs_diff": 0.018313,
+        "mean_abs_diff": 0.002384,
+        "allclose_1e4": false,
+        "alert_rule": "종합 위험 >= 55점",
+        "alert_count_cpu": 0,
+        "alert_count_gpu": 0,
+        "alert_mismatch": 0,
+        "alert_match_pct": 100.0,
+        "status": "CHECK"
+      },
+      {
+        "model": "U-Net v2 (전구 1.0°, t+1일)",
+        "checkpoint": "unet_global_v2_t1.pt",
+        "test_date": "2024-11-27",
+        "n_compared": 43063,
+        "unit": "바다 격자",
+        "max_abs_diff": 0.018517,
+        "mean_abs_diff": 0.0018753,
+        "allclose_1e4": false,
+        "alert_rule": "종합 위험 >= 55점",
+        "alert_count_cpu": 8439,
+        "alert_count_gpu": 8440,
+        "alert_mismatch": 3,
+        "alert_match_pct": 99.993,
+        "status": "CHECK"
+      },
+      {
+        "model": "Quantile Port-GRU (18개 항만, t+1일)",
+        "checkpoint": "port_gru_quantile_t1.pt",
+        "test_date": "2024-11-27",
+        "n_compared": 18,
+        "unit": "항만",
+        "max_abs_diff": 0.00536,
+        "mean_abs_diff": 0.0016555,
+        "allclose_1e4": false,
+        "alert_rule": "종합 위험(P50) >= 55점",
+        "alert_count_cpu": 0,
+        "alert_count_gpu": 0,
+        "alert_mismatch": 0,
+        "alert_match_pct": 100.0,
+        "status": "CHECK"
+      }
+    ]
+  },
+  "ground_truth_cases": [
+    {
+      "date": "2024-02-22",
+      "day_idx": 52,
+      "port_id": "busan",
+      "title": "부산·울산·동남해 겨울 저기압 풍랑특보",
+      "model_signal": {
+        "day_idx": 52,
+        "composite": 60.5,
+        "fog": 70.1,
+        "sea": 53.8,
+        "wave_m": 3.78,
+        "sst": 15.49,
+        "dt": -11.45
+      },
+      "actual_record": "동해·남해 먼바다 풍랑특보 및 강풍특보(파고 3~5m, 순간풍속 15~20m/s), 부산·울산·남해 여객선 운항 통제 및 항만 선박 피항 조치 시행.",
+      "match_verdict": "일치 (부산·울산 연간 최고 위험일 정확 포착)"
+    },
+    {
+      "date": "2024-07-09",
+      "day_idx": 190,
+      "port_id": "mokpo",
+      "title": "장마 정체전선('도깨비 장마') 서·남해 짙은 해무",
+      "model_signal": {
+        "day_idx": 190,
+        "composite": 71.9,
+        "fog": 94.9,
+        "sea": 23.8,
+        "wave_m": 1.48,
+        "sst": 20.61,
+        "dt": 3.71
+      },
+      "actual_record": "7월 7~9일 활성화된 장마 정체전선 영향으로 고온다습 공기 유입 → 서해·남해안 짙은 해무와 집중호우·풍랑으로 도서 여객선 운항 차질 발생.",
+      "match_verdict": "일치 (한반도 TOP 1 07-07 · 목포 연간 최고 해무일 07-09 포착)"
+    },
+    {
+      "date": "2024-09-21",
+      "day_idx": 264,
+      "port_id": "busan",
+      "title": "제14호 태풍 '풀라산' 약화 열대저압부 한반도 통과",
+      "model_signal": {
+        "day_idx": 264,
+        "composite": 37.6,
+        "fog": 30.0,
+        "sea": 32.3,
+        "wave_m": 3.06,
+        "sst": 28.65,
+        "dt": -3.68
+      },
+      "actual_record": "태풍 풀라산 약화 열대저압부 북상으로 남해·동해 전해상 풍랑특보(2~5m) 및 호우경보 발효, 남·동해안 여객선 결항 및 동·서해 표층 수온 급락.",
+      "match_verdict": "일치 (수온 급변 및 부산·남해 파고 급등 동시 반영)"
+    },
+    {
+      "date": "2024-11-27",
+      "day_idx": 331,
+      "port_id": "jeju",
+      "title": "서해남부·전 해상 풍랑경보 및 전국 여객선 대규모 통제",
+      "model_signal": {
+        "day_idx": 331,
+        "composite": 55.3,
+        "fog": 14.7,
+        "sea": 70.4,
+        "wave_m": 4.96,
+        "sst": 18.53,
+        "dt": -9.56
+      },
+      "actual_record": "11월 27~28일 서해남부 전해상 풍랑경보·전 해상 풍랑주의보 발효 → 목포·인천 주요 항로 여객선 전면 통제, 부산항 정박선 피항·하역 조정.",
+      "match_verdict": "일치 (제주 해협 연간 최고 위험일·최대 파고 4.96m 정확 포착)"
+    }
+  ],
+  "day02_cross_validation": {
+    "seaice_nsidc": {
+      "source": "NOAA/NSIDC G02202 Version 6 (북반구 25 km 극투영 일별 해빙 농도)",
+      "barents_cell": {
+        "row": 215,
+        "col": 217,
+        "lat": 74.82,
+        "lon": 61.24
+      },
+      "seasonal_check": [
+        {
+          "date": "2023-03-15",
+          "file": "sic_psn25_20230315_F17_v06r00.nc",
+          "row": 215,
+          "col": 217,
+          "ice_pct": 98,
+          "expected_pct": 98,
+          "qa_flag": 0,
+          "no_input_bit": false,
+          "note": "겨울 말 해빙 최대기",
+          "status": "PASS"
+        },
+        {
+          "date": "2023-06-15",
+          "file": "sic_psn25_20230615_F17_v06r00.nc",
+          "row": 215,
+          "col": 217,
+          "ice_pct": 40,
+          "expected_pct": 40,
+          "qa_flag": 128,
+          "no_input_bit": false,
+          "note": "초여름 융빙 진행기",
+          "status": "PASS"
+        },
+        {
+          "date": "2023-09-15",
+          "file": "sic_psn25_20230915_F17_v06r00.nc",
+          "row": 215,
+          "col": 217,
+          "ice_pct": 0,
+          "expected_pct": 0,
+          "qa_flag": 4,
+          "no_input_bit": false,
+          "note": "여름 말 무빙(0% 분석값)",
+          "status": "PASS"
+        },
+        {
+          "date": "2024-03-31",
+          "file": "sic_psn25_20240331_F17_v06r00.nc",
+          "row": 215,
+          "col": 217,
+          "ice_pct": 98,
+          "expected_pct": null,
+          "qa_flag": 128,
+          "no_input_bit": false,
+          "note": "2024 동절기 대조",
+          "status": "PASS"
+        },
+        {
+          "date": "2024-07-24",
+          "file": "sic_psn25_20240724_F17_v06r00.nc",
+          "row": 215,
+          "col": 217,
+          "ice_pct": 0,
+          "expected_pct": null,
+          "qa_flag": 131,
+          "no_input_bit": false,
+          "note": "2024 여름 대조",
+          "status": "PASS"
+        }
+      ],
+      "qa_four_cells": [
+        {
+          "row": 155,
+          "col": 111,
+          "lat": 69.609,
+          "lon": 163.431,
+          "raw": 255,
+          "surface_type": 200,
+          "qa_flag": 0,
+          "qa_no_input_ok": true,
+          "is_valid": false,
+          "meaning": "빈칸(육지/결측 255 · 제외)",
+          "status": "PASS"
+        },
+        {
+          "row": 155,
+          "col": 112,
+          "lat": 69.714,
+          "lon": 162.864,
+          "raw": 0,
+          "surface_type": 50,
+          "qa_flag": 132,
+          "qa_no_input_ok": true,
+          "is_valid": true,
+          "meaning": "0%(무빙 바다 · 평균 포함)",
+          "status": "PASS"
+        },
+        {
+          "row": 156,
+          "col": 111,
+          "lat": 69.805,
+          "lon": 163.74,
+          "raw": 55,
+          "surface_type": 50,
+          "qa_flag": 128,
+          "qa_no_input_ok": true,
+          "is_valid": true,
+          "meaning": "55%(유효 해빙)",
+          "status": "PASS"
+        },
+        {
+          "row": 156,
+          "col": 112,
+          "lat": 69.912,
+          "lon": 163.168,
+          "raw": 32,
+          "surface_type": 50,
+          "qa_flag": 128,
+          "qa_no_input_ok": true,
+          "is_valid": true,
+          "meaning": "32%(유효 해빙)",
+          "status": "PASS"
+        }
+      ],
+      "qa_summary": {
+        "valid_count": 3,
+        "total_count": 4,
+        "correct_mean_pct": 29.0,
+        "if_include_255_pct": 85.5,
+        "if_drop_zero_pct": 43.5
+      },
+      "product_cross_check": [
+        {
+          "location": "베링 해협(북극항로)",
+          "date": "2024-03-31",
+          "lat": 65.7,
+          "lon": -168.8,
+          "nsidc_v6_pct": 100,
+          "oisst_icec_pct": 94.0,
+          "diff_pp": 6.0,
+          "note": "동절기 결빙 피크 일치"
+        },
+        {
+          "location": "바렌츠·카라해 (215,217)",
+          "date": "2024-03-31",
+          "lat": 74.82,
+          "lon": 61.24,
+          "nsidc_v6_pct": 98,
+          "oisst_icec_pct": 97.0,
+          "diff_pp": 1.0,
+          "note": "겨울 고농도 해빙 근접 일치"
+        },
+        {
+          "location": "바렌츠·카라해 (215,217)",
+          "date": "2024-07-24",
+          "lat": 74.82,
+          "lon": 61.24,
+          "nsidc_v6_pct": 0,
+          "oisst_icec_pct": null,
+          "diff_pp": 0.0,
+          "note": "여름 무빙 일치 (OISST는 무빙 시 마스킹)"
+        },
+        {
+          "location": "동시베리아해 가장자리 (156,111)",
+          "date": "2024-07-24",
+          "lat": 69.81,
+          "lon": 163.74,
+          "nsidc_v6_pct": 55,
+          "oisst_icec_pct": 33.0,
+          "diff_pp": 22.0,
+          "note": "융빙기 가장자리: 격자·센서 차이 반영"
+        },
+        {
+          "location": "동시베리아해 가장자리 (156,112)",
+          "date": "2024-07-24",
+          "lat": 69.91,
+          "lon": 163.17,
+          "nsidc_v6_pct": 32,
+          "oisst_icec_pct": 30.0,
+          "diff_pp": 2.0,
+          "note": "융빙기 가장자리 근접 일치"
+        }
+      ]
+    },
+    "busan_5yr": {
+      "source": "NOAA OISST v2.1 (labs/day02/busan_2020_2024.nc 1,827일 + sst.day.mean.2024.nc)",
+      "point": {
+        "lat": 34.625,
+        "lon": 129.125,
+        "name": "부산 남쪽 기준 격자"
+      },
+      "time_vs_space": {
+        "date": "2024-07-24",
+        "base_lat": 34.625,
+        "base_lon": 129.125,
+        "base_sst_c": 25.08,
+        "next_day_sst_c": 25.86,
+        "time_delta_c": 0.78,
+        "east_cell_sst_c": 25.42,
+        "space_delta_c": 0.34,
+        "nine_cell_valid_count": 8,
+        "nine_cell_mean_valid_c": 24.59,
+        "nine_cell_mean_zero_fill_c": 21.86,
+        "zero_fill_bias_c": -2.73,
+        "status": "PASS"
+      },
+      "yearly_2020_2024": [
+        {
+          "year": 2020,
+          "days": 366,
+          "mean_c": 19.15,
+          "max_c": 28.35,
+          "min_c": 14.33,
+          "hot28_days": 3,
+          "extreme30_days": 0
+        },
+        {
+          "year": 2021,
+          "days": 365,
+          "mean_c": 20.12,
+          "max_c": 28.6,
+          "min_c": 14.33,
+          "hot28_days": 7,
+          "extreme30_days": 0
+        },
+        {
+          "year": 2022,
+          "days": 365,
+          "mean_c": 20.05,
+          "max_c": 28.26,
+          "min_c": 13.19,
+          "hot28_days": 4,
+          "extreme30_days": 0
+        },
+        {
+          "year": 2023,
+          "days": 365,
+          "mean_c": 20.21,
+          "max_c": 29.07,
+          "min_c": 14.28,
+          "hot28_days": 19,
+          "extreme30_days": 0
+        },
+        {
+          "year": 2024,
+          "days": 366,
+          "mean_c": 20.58,
+          "max_c": 30.11,
+          "min_c": 13.85,
+          "hot28_days": 53,
+          "extreme30_days": 8
+        }
+      ],
+      "monthly_2024_vs_2020_2023": [
+        {
+          "month": 1,
+          "baseline_2020_2023_c": 15.57,
+          "y2024_c": 15.91,
+          "anomaly_c": 0.34
+        },
+        {
+          "month": 2,
+          "baseline_2020_2023_c": 14.62,
+          "y2024_c": 14.9,
+          "anomaly_c": 0.28
+        },
+        {
+          "month": 3,
+          "baseline_2020_2023_c": 15.08,
+          "y2024_c": 14.78,
+          "anomaly_c": -0.3
+        },
+        {
+          "month": 4,
+          "baseline_2020_2023_c": 16.13,
+          "y2024_c": 16.65,
+          "anomaly_c": 0.52
+        },
+        {
+          "month": 5,
+          "baseline_2020_2023_c": 17.57,
+          "y2024_c": 18.51,
+          "anomaly_c": 0.94
+        },
+        {
+          "month": 6,
+          "baseline_2020_2023_c": 21.13,
+          "y2024_c": 21.49,
+          "anomaly_c": 0.37
+        },
+        {
+          "month": 7,
+          "baseline_2020_2023_c": 24.27,
+          "y2024_c": 23.44,
+          "anomaly_c": -0.84
+        },
+        {
+          "month": 8,
+          "baseline_2020_2023_c": 27.02,
+          "y2024_c": 29.44,
+          "anomaly_c": 2.42
+        },
+        {
+          "month": 9,
+          "baseline_2020_2023_c": 25.76,
+          "y2024_c": 28.61,
+          "anomaly_c": 2.85
+        },
+        {
+          "month": 10,
+          "baseline_2020_2023_c": 23.05,
+          "y2024_c": 24.58,
+          "anomaly_c": 1.53
+        },
+        {
+          "month": 11,
+          "baseline_2020_2023_c": 20.28,
+          "y2024_c": 21.32,
+          "anomaly_c": 1.04
+        },
+        {
+          "month": 12,
+          "baseline_2020_2023_c": 17.75,
+          "y2024_c": 17.11,
+          "anomaly_c": -0.64
+        }
+      ],
+      "summary_2024_vs_base4": {
+        "base4_mean_c": 19.88,
+        "y2024_mean_c": 20.58,
+        "mean_anomaly_c": 0.7,
+        "base4_hot28_avg_days": 8.2,
+        "y2024_hot28_days": 53,
+        "hot28_ratio": 6.5
+      }
+    }
+  },
+  "scope_and_limitations": [
+    {
+      "title": "해무 지수의 해석 범위 (실제 시정 관측 아님)",
+      "detail": "본 대시보드의 해무 점수(fog_risk)는 해기차(T_air - SST)·상대습도·풍속 기반의 '해무 발생 가능 위험 지수'이며, 실제 기상청 시정(km) 관측이나 안개 발생 여부를 직접 측정한 값이 아닙니다."
+    },
+    {
+      "title": "일평균 자료의 시간 해상도 한계",
+      "detail": "NOAA OISST 및 NCEP 재분석은 일평균(24시간 평균) 자료이므로 3~6시간 단위의 돌발 돌풍·국지 뇌우·단시간 짙은 안개는 평균화되어 과소 추정될 수 있습니다."
+    },
+    {
+      "title": "공간 해상도·좌표 민감도 및 연안 지형 차폐",
+      "detail": "수온·해빙은 0.25°(약 25km)이나 기상장은 약 1.9°~2.5° 격자 보간값입니다. 인접 0.25° 바다 칸 이동 재시험에서 서·남해 상위권(인천·목포) vs 부산·제주 하위권 구도는 유지됐으나, 목포(22→15일)와 인천(15→20일)의 1·2위 순위는 뒤바뀌어 단일 격자 일수보다 권역 단위로 해석해야 합니다. 내항 방파제 차폐·국지 조류도 미반영됩니다."
+    },
+    {
+      "title": "북극 해빙 제품 간 편차 및 0% vs 결측 구분",
+      "detail": "NSIDC G02202 V6(25 km 극투영)와 대시보드 OISST icec(0.25°) 교차검산 결과 겨울 결빙 피크(베링 해협 100% vs 94%, 바렌츠·카라해 98% vs 97%)는 잘 일치하나, 여름 융빙기 해빙 가장자리(동시베리아해)에서는 격자·센서 차이로 최대 22%p 편차가 발생합니다. 또한 무빙 바다 0%는 분모에 포함하고 육지(NaN/255)만 제외해야 합니다."
+    },
+    {
+      "title": "단일 연도(2024년) 이상 고수온과 학습 범위",
+      "detail": "부산 앞바다 5년(2020~2024) 대조 결과 2024년은 2020~2023 평균 대비 연평균 +0.70°C 높고 고수온(≥28°C) 일수가 53일(4년 평균 8.2일의 6.5배)에 달한 이상 고온해입니다. 1개년(2024) AI 학습 모델은 평년으로 일반화할 때 다개년 확장이 필요합니다."
+    },
+    {
+      "title": "운항 의사결정 적용 범위",
+      "detail": "본 지수와 A* 우회 항로는 해역 단위의 전략적 항로 계획 및 사전 위험 스크리닝 용도이며, 실제 출항·피항 결정은 기상청 실시간 특보 및 한국해양교통안전공단(KOMSA) 공식 통제 기준을 따라야 합니다."
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "cuda_available": true,
+  "gpu_name": "NVIDIA GeForce RTX 5060",
+  "pytorch_version": "2.11.0+cu128",
+  "dtype": "float32 (eval, no autocast)",
+  "test_date": "2024-11-27",
+  "checks": [
+    {
+      "model": "U-Net v2 (한반도 0.25°, t+1일)",
+      "checkpoint": "unet_korea_v2_t1.pt",
+      "test_date": "2024-11-27",
+      "n_compared": 8965,
+      "unit": "바다 격자",
+      "max_abs_diff": 0.018313,
+      "mean_abs_diff": 0.002384,
+      "allclose_1e4": false,
+      "alert_rule": "종합 위험 >= 55점",
+      "alert_count_cpu": 0,
+      "alert_count_gpu": 0,
+      "alert_mismatch": 0,
+      "alert_match_pct": 100.0,
+      "status": "CHECK"
+    },
+    {
+      "model": "U-Net v2 (전구 1.0°, t+1일)",
+      "checkpoint": "unet_global_v2_t1.pt",
+      "test_date": "2024-11-27",
+      "n_compared": 43063,
+      "unit": "바다 격자",
+      "max_abs_diff": 0.018517,
+      "mean_abs_diff": 0.0018753,
+      "allclose_1e4": false,
+      "alert_rule": "종합 위험 >= 55점",
+      "alert_count_cpu": 8439,
+      "alert_count_gpu": 8440,
+      "alert_mismatch": 3,
+      "alert_match_pct": 99.993,
+      "status": "CHECK"
+    },
+    {
+      "model": "Quantile Port-GRU (18개 항만, t+1일)",
+      "checkpoint": "port_gru_quantile_t1.pt",
+      "test_date": "2024-11-27",
+      "n_compared": 18,
+      "unit": "항만",
+      "max_abs_diff": 0.00536,
+      "mean_abs_diff": 0.0016555,
+      "allclose_1e4": false,
+      "alert_rule": "종합 위험(P50) >= 55점",
+      "alert_count_cpu": 0,
+      "alert_count_gpu": 0,
+      "alert_mismatch": 0,
+      "alert_match_pct": 100.0,
+      "status": "CHECK"
+    }
+  ]
+}

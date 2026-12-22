@@ -1,0 +1,24 @@
+{
+  "device": "NVIDIA GeForce RTX 5060",
+  "torch": "2.11.0+cu128",
+  "shape": [
+    366,
+    720,
+    1440
+  ],
+  "total_cells": 379468800,
+  "size_gb": 1.414,
+  "threshold_c": 28.0,
+  "cpu_ms": 1964.16,
+  "gpu_h2d_ms": 192.75,
+  "gpu_compute_ms": 297.46,
+  "gpu_total_ms": 490.21,
+  "speedup_compute": 6.6,
+  "speedup_total": 4.01,
+  "peak_date": "2024-04-25",
+  "peak_ocean_pct": 19.253,
+  "peak_naive_pct": 12.834,
+  "min_date": "2024-12-30",
+  "min_ocean_pct": 11.799,
+  "cpu_gpu_max_diff_pct": 0.0
+}
