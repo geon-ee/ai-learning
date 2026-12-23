@@ -13,7 +13,7 @@ v1 대비 고도화 내용:
    - 불확실성 밴드가 포함된 평가 차트 자동 생성
 
 실행:
-  C:\\ocean-ai\\.venv\\Scripts\\python.exe C:\\ocean-ai\\work\\2026-12-22_maritime_safety_2024\\train_models.py
+  C:\\ocean-ai\\.venv\\Scripts\\python.exe C:\\ocean-ai\\work\\projects\\2026-12-22_maritime_safety_2024\\train_models.py
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ plt.rcParams["font.family"] = "Malgun Gothic"
 plt.rcParams["axes.unicode_minus"] = False
 
 OUT_DIR = Path(__file__).resolve().parent
-DATA_DIR = OUT_DIR.parent / "data" / "2026-12-22_maritime_safety_2024"
+DATA_DIR = OUT_DIR.parent.parent / "data" / "2026-12-22_maritime_safety_2024"
 MODEL_DIR = DATA_DIR / "models"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 

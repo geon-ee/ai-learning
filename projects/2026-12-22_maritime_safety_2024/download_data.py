@@ -30,7 +30,7 @@ import urllib.request
 from pathlib import Path
 
 OUT_DIR = Path(__file__).resolve().parent
-DATA_DIR = OUT_DIR.parent / "data" / "2026-12-22_maritime_safety_2024"
+DATA_DIR = OUT_DIR.parent.parent / "data" / "2026-12-22_maritime_safety_2024"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 NOAA_FILES = [

@@ -7,7 +7,7 @@
   - 실시간 A* 최단/안전 우회 항로 비교, 선종 프리셋, 80% 신뢰구간(P10~P90), 원자료 검산 탭 통합
 
 실행:
-  C:\\ocean-ai\\.venv\\Scripts\\python.exe C:\\ocean-ai\\work\\2026-12-22_maritime_safety_2024\\build_dashboard.py
+  C:\\ocean-ai\\.venv\\Scripts\\python.exe C:\\ocean-ai\\work\\projects\\2026-12-22_maritime_safety_2024\\build_dashboard.py
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ import netCDF4 as nc
 import numpy as np
 
 OUT_DIR = Path(__file__).resolve().parent
-DATA_DIR = OUT_DIR.parent / "data" / "2026-12-22_maritime_safety_2024"
-SST_PATH = OUT_DIR.parent / "data" / "2026-12-21_sst_2024" / "sst.day.mean.2024.nc"
+DATA_DIR = OUT_DIR.parent.parent / "data" / "2026-12-22_maritime_safety_2024"
+SST_PATH = OUT_DIR.parent.parent / "data" / "2026-12-21_sst_2024" / "sst.day.mean.2024.nc"
 OUT_HTML = OUT_DIR / "maritime_safety_2024_dashboard.html"
 
 

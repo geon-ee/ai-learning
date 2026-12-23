@@ -21,7 +21,7 @@ import numpy as np
 
 # --- 바꿀 수 있는 설정 ---
 OUT_DIR = Path(__file__).resolve().parent
-DATA_DIR = OUT_DIR.parent / "data" / "2026-12-21_sst_2024"
+DATA_DIR = OUT_DIR.parent.parent / "data" / "2026-12-21_sst_2024"
 NC_PATH = DATA_DIR / "sst.day.mean.2024.nc"
 GIF_NAME = "sst_2024_korea_monthly.gif"
 

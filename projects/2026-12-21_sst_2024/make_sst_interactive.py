@@ -21,7 +21,7 @@ import numpy as np
 
 # --- 설정 ---
 OUT_DIR = Path(__file__).resolve().parent
-DATA_DIR = OUT_DIR.parent / "data" / "2026-12-21_sst_2024"
+DATA_DIR = OUT_DIR.parent.parent / "data" / "2026-12-21_sst_2024"
 NC_PATH = DATA_DIR / "sst.day.mean.2024.nc"
 OUT_HTML = OUT_DIR / "sst_2024_interactive.html"
 

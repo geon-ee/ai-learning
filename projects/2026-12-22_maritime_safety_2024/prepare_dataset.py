@@ -33,7 +33,7 @@ import netCDF4 as nc
 import numpy as np
 
 OUT_DIR = Path(__file__).resolve().parent
-WORK_DIR = OUT_DIR.parent
+WORK_DIR = OUT_DIR.parent.parent
 SST_PATH = WORK_DIR / "data" / "2026-12-21_sst_2024" / "sst.day.mean.2024.nc"
 DATA_DIR = WORK_DIR / "data" / "2026-12-22_maritime_safety_2024"
 OUT_DIR.mkdir(parents=True, exist_ok=True)

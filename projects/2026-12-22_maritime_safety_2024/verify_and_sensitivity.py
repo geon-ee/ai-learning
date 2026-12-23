@@ -4,7 +4,7 @@
 대시보드 내장용 JSON 및 제출용 마크다운 리포트를 생성합니다.
 
 실행:
-  C:\\Users\\User\\AppData\\Local\\Python\\bin\\python.exe C:\\ocean-ai\\work\\2026-12-22_maritime_safety_2024\\verify_and_sensitivity.py
+  C:\\Users\\User\\AppData\\Local\\Python\\bin\\python.exe C:\\ocean-ai\\work\\projects\\2026-12-22_maritime_safety_2024\\verify_and_sensitivity.py
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ plt.rcParams["font.family"] = "Malgun Gothic"
 plt.rcParams["axes.unicode_minus"] = False
 
 OUT_DIR = Path(__file__).resolve().parent
-WORK_DIR = OUT_DIR.parent
+WORK_DIR = OUT_DIR.parent.parent
 SST_PATH = WORK_DIR / "data" / "2026-12-21_sst_2024" / "sst.day.mean.2024.nc"
 DATA_DIR = WORK_DIR / "data" / "2026-12-22_maritime_safety_2024"
 NSIDC_DIR = DATA_DIR / "nsidc_g02202"

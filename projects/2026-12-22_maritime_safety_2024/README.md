@@ -6,7 +6,7 @@
 
 ---
 
-## 1. 주요 결과물 (`C:\ocean-ai\work\2026-12-22_maritime_safety_2024\`)
+## 1. 주요 결과물 (`C:\ocean-ai\work\projects\2026-12-22_maritime_safety_2024\`)
 - **[maritime_safety_2024_dashboard.html](maritime_safety_2024_dashboard.html)**: 서버 없이 브라우저에서 바로 열리는 오프라인 인터랙티브 대시보드 v2
   - **모던 해양 관제 UI + 1px 해안선 윤곽선 강조**: 전 지구 Global(태평양/대서양 중심 + 8개 초크포인트 프리셋) ↔ **한반도·동북아 0.25° 고해상도** 즉시 전환
   - **🧭 실시간 A* 위험 회피 우회 항로 탐색**: 18개 항만 중 출발·도착항 선택 시 **최단 해상 항로(점선)** vs **A* 안전 우회 항로(에메랄드 실선)**를 동시 시각화하고 `"거리 +X% 증가, 최대 위험 -Y% 감소"` 트레이드오프 및 구간별 위험 프로파일 비교
@@ -44,9 +44,9 @@
 
 ## 3. 재실행 파이프라인
 ```powershell
-C:\ocean-ai\.venv\Scripts\python.exe C:\ocean-ai\work\2026-12-22_maritime_safety_2024\download_data.py
-C:\Users\User\AppData\Local\Python\bin\python.exe C:\ocean-ai\work\2026-12-22_maritime_safety_2024\prepare_dataset.py
-C:\ocean-ai\.venv\Scripts\python.exe C:\ocean-ai\work\2026-12-22_maritime_safety_2024\train_models.py
-C:\Users\User\AppData\Local\Python\bin\python.exe C:\ocean-ai\work\2026-12-22_maritime_safety_2024\verify_and_sensitivity.py
-C:\ocean-ai\.venv\Scripts\python.exe C:\ocean-ai\work\2026-12-22_maritime_safety_2024\build_dashboard.py
+C:\ocean-ai\.venv\Scripts\python.exe C:\ocean-ai\work\projects\2026-12-22_maritime_safety_2024\download_data.py
+C:\Users\User\AppData\Local\Python\bin\python.exe C:\ocean-ai\work\projects\2026-12-22_maritime_safety_2024\prepare_dataset.py
+C:\ocean-ai\.venv\Scripts\python.exe C:\ocean-ai\work\projects\2026-12-22_maritime_safety_2024\train_models.py
+C:\Users\User\AppData\Local\Python\bin\python.exe C:\ocean-ai\work\projects\2026-12-22_maritime_safety_2024\verify_and_sensitivity.py
+C:\ocean-ai\.venv\Scripts\python.exe C:\ocean-ai\work\projects\2026-12-22_maritime_safety_2024\build_dashboard.py
 ```
