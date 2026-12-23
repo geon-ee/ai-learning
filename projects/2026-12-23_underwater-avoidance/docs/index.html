@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2.5D 수중 장애물 회피 &amp; 가상 조향 시뮬레이터 (정적 데모)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>2.5D 수중 장애물 회피 &amp; 가상 조향 시뮬레이터</h1>
+          <p class="subtitle">SUIM SegFormer-B2 + Depth Anything V2 · 브라우저 실시간 2.5D 위험도 융합 데모</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="meta-chip" id="hwChip">정적 웹 데모 (서버 불필요)</span>
+        <span class="status-pill status-cruise" id="topStatusBadge">순항</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 상단 KPI 요약 바 -->
+    <section class="kpi-grid" aria-label="시스템 핵심 지표">
+      <article class="card kpi-card">
+        <span class="kpi-label">SUIM 테스트 mIoU</span>
+        <strong class="kpi-value mono" id="kpiMiou">--%</strong>
+        <span class="kpi-sub" id="kpiPixelAcc">픽셀 정확도 --%</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">2D 대비 오탐 정지 감소율</span>
+        <strong class="kpi-value mono" id="kpiReduction">--%</strong>
+        <span class="kpi-sub" id="kpiReductionSub">원거리 장애물 기준</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">FP16 듀얼 모델 추론 속도</span>
+        <strong class="kpi-value mono" id="kpiFps">-- FPS</strong>
+        <span class="kpi-sub mono" id="kpiLatency">-- ms (RTX 6000 Ada)</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">현재 제어 상태</span>
+        <div class="kpi-status-row">
+          <span class="status-pill status-cruise" id="kpiStatusPill">순항</span>
+          <span class="mono kpi-risk-num" id="kpiCenterRisk">위험도 0.00</span>
+        </div>
+        <span class="kpi-sub" id="kpiCompare2d">2D 기준: --</span>
+      </article>
+    </section>
+
+    <!-- 인터랙티브 시뮬레이터 -->
+    <section class="sim-layout" aria-label="인터랙티브 시뮬레이터">
+      <div class="sim-main">
+        <div class="card toolbar-card">
+          <div class="toolbar-header">
+            <div>
+              <h2>시나리오 갤러리 (SUIM 테스트셋 사전 추론 24장)</h2>
+              <p class="hint">GPU에서 사전 추론된 세그멘테이션·깊이 맵으로 브라우저에서 2.5D 위험도와 조향을 실시간 재계산합니다.</p>
+            </div>
+            <div class="toolbar-actions">
+              <div class="view-tabs" role="tablist" aria-label="갤러리 모드">
+                <button type="button" class="tab-btn active" id="tabGalleryCurated" role="tab" aria-selected="true">대표 6종</button>
+                <button type="button" class="tab-btn" id="tabGalleryAll" role="tab" aria-selected="false">전체 24장</button>
+              </div>
+              <button type="button" class="btn-secondary" id="btnRandomScene">랜덤 장면</button>
+            </div>
+          </div>
+
+          <div class="gallery-browser-bar hidden" id="galleryBrowserBar">
+            <div class="filter-pills" id="categoryFilters">
+              <button type="button" class="filter-pill active" data-cat="all">전체</button>
+              <button type="button" class="filter-pill" data-cat="d">다이버</button>
+              <button type="button" class="filter-pill" data-cat="f">어류·산호</button>
+              <button type="button" class="filter-pill" data-cat="w">난파선</button>
+              <button type="button" class="filter-pill" data-cat="n">로봇·기타</button>
+            </div>
+            <span class="hint mono" id="galleryCountLabel">24장</span>
+          </div>
+
+          <div class="sample-strip" id="sampleStrip" role="list"></div>
+        </div>
+
+        <div class="card viewer-card">
+          <div class="viewer-header">
+            <div class="viewer-title-group">
+              <h2 id="activeSourceTitle">시나리오 불러오는 중...</h2>
+              <span class="mono timing-badge" id="inferTimingBadge">-- ms</span>
+            </div>
+            <div class="view-tabs" role="tablist" aria-label="뷰 레이아웃">
+              <button type="button" class="tab-btn active" data-view="grid" role="tab" aria-selected="true">2×2 전체</button>
+              <button type="button" class="tab-btn" data-view="segmentation" role="tab" aria-selected="false">세그멘테이션</button>
+              <button type="button" class="tab-btn" data-view="depth" role="tab" aria-selected="false">깊이 맵</button>
+              <button type="button" class="tab-btn" data-view="risk" role="tab" aria-selected="false">2.5D 위험도</button>
+              <button type="button" class="tab-btn" data-view="hud" role="tab" aria-selected="false">3×3 조향 HUD</button>
+            </div>
+          </div>
+
+          <div class="viewport viewport-grid" id="viewportContainer">
+            <figure class="panel-frame" data-panel="segmentation">
+              <figcaption>
+                <span>01 · 시맨틱 세그멘테이션</span>
+                <span class="cap-tag">SegFormer-B2</span>
+              </figcaption>
+              <canvas id="cvSeg" width="480" height="320"></canvas>
+            </figure>
+            <figure class="panel-frame" data-panel="depth">
+              <figcaption>
+                <span>02 · 정규화 근접도 맵 C(x, y)</span>
+                <span class="cap-tag">Depth V2 · CIVIDIS</span>
+              </figcaption>
+              <canvas id="cvDepth" width="480" height="320"></canvas>
+            </figure>
+            <figure class="panel-frame" data-panel="risk">
+              <figcaption>
+                <span>03 · 2.5D 융합 위험도 R = W·C<sup>&gamma;</sup></span>
+                <span class="cap-tag">노이즈 제거 LUT</span>
+              </figcaption>
+              <canvas id="cvRisk" width="480" height="320"></canvas>
+            </figure>
+            <figure class="panel-frame" data-panel="hud">
+              <figcaption>
+                <span>04 · 3×3 섹터 그리드 &amp; 조향 HUD</span>
+                <span class="cap-tag">상위 95% + 벡터</span>
+              </figcaption>
+              <canvas id="cvHud" width="480" height="320"></canvas>
+            </figure>
+          </div>
+
+          <div class="legend-strip" id="classLegend" aria-label="SUIM 클래스 범례"></div>
+        </div>
+
+        <div class="card ema-card">
+          <div class="section-head">
+            <div>
+              <h3>EMA 시계열 필터링 (연속 프레임 조향 안정성)</h3>
+              <p class="hint">우측 EMA &alpha; 슬라이더를 조절하면 연속 프레임의 원본(Raw) 대비 EMA 조향 지터 감소 효과가 즉시 반영됩니다.</p>
+            </div>
+            <span class="mono metric-pill" id="emaJitterPill">지터 -0%</span>
+          </div>
+          <div class="ema-chart-wrap">
+            <svg id="emaSvg" viewBox="0 0 680 150" preserveAspectRatio="none" aria-label="원본 대비 EMA 좌우 조향(Yaw) 궤적"></svg>
+          </div>
+          <div class="ema-legend">
+            <span><i class="swatch-line swatch-raw"></i>원본 Yaw (필터 미적용)</span>
+            <span><i class="swatch-line swatch-ema"></i>EMA 평활화 Yaw</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우측: 제어기 파라미터 & 실시간 텔레메트리 -->
+      <aside class="sim-sidebar">
+        <div class="card control-card">
+          <div class="section-head">
+            <h2>2.5D 제어기 파라미터 튜닝</h2>
+            <button type="button" class="btn-link" id="btnResetParams">초기화</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sliderGamma">깊이 감쇠 지수 (&gamma;)</label>
+              <output class="mono" id="valGamma">2.0</output>
+            </div>
+            <input type="range" id="sliderGamma" min="0.5" max="4.0" step="0.1" value="2.0" />
+            <p class="slider-desc">값이 클수록 원거리 장애물 위험도를 강하게 감쇠하고 근접 객체에 집중합니다.</p>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sliderStop">정지 임계값 (STOP)</label>
+              <output class="mono" id="valStop">0.55</output>
+            </div>
+            <input type="range" id="sliderStop" min="0.20" max="0.90" step="0.02" value="0.55" />
+            <p class="slider-desc">중앙 섹터 상위 95% 위험도가 이 값을 넘으면 정지(STOP)를 명령합니다.</p>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sliderEma">EMA 평활화 계수 (&alpha;)</label>
+              <output class="mono" id="valEma">0.35</output>
+            </div>
+            <input type="range" id="sliderEma" min="0.10" max="1.00" step="0.05" value="0.35" />
+            <p class="slider-desc">값이 낮을수록 프레임 간 조향 떨림을 억제하며, 1.0은 필터를 끕니다.</p>
+          </div>
+        </div>
+
+        <div class="card telemetry-card">
+          <div class="section-head">
+            <h2>가상 조향 벡터</h2>
+            <span class="status-pill status-cruise" id="panelStatusPill">순항</span>
+          </div>
+
+          <div class="compass-row">
+            <svg class="steering-compass" id="steeringCompass" viewBox="0 0 180 180" aria-label="조향 벡터 나침반">
+              <circle cx="90" cy="90" r="76" class="compass-ring" />
+              <circle cx="90" cy="90" r="44" class="compass-ring-inner" />
+              <line x1="90" y1="14" x2="90" y2="166" class="compass-axis" />
+              <line x1="14" y1="90" x2="166" y2="90" class="compass-axis" />
+              <text x="90" y="25" text-anchor="middle" class="compass-lbl">상승</text>
+              <text x="90" y="162" text-anchor="middle" class="compass-lbl">하강</text>
+              <text x="23" y="93" text-anchor="middle" class="compass-lbl">좌</text>
+              <text x="157" y="93" text-anchor="middle" class="compass-lbl">우</text>
+              <line id="compassVec" x1="90" y1="90" x2="90" y2="54" class="compass-vec" />
+              <circle id="compassTip" cx="90" cy="54" r="5" class="compass-tip" />
+              <circle cx="90" cy="90" r="3.5" class="compass-center" />
+            </svg>
+
+            <div class="cmd-bars">
+              <div class="cmd-metric">
+                <div class="cmd-row"><span>전진 (Surge)</span><strong class="mono" id="valSurge">+0.00</strong></div>
+                <div class="meter-track"><div class="meter-fill" id="barSurge"></div></div>
+              </div>
+              <div class="cmd-metric">
+                <div class="cmd-row"><span>회전 (Yaw)</span><strong class="mono" id="valYaw">+0.00</strong></div>
+                <div class="meter-track centered"><div class="meter-fill" id="barYaw"></div></div>
+              </div>
+              <div class="cmd-metric">
+                <div class="cmd-row"><span>수심 (Heave)</span><strong class="mono" id="valHeave">+0.00</strong></div>
+                <div class="meter-track centered"><div class="meter-fill" id="barHeave"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="advisory-box" id="advisoryText">텔레메트리 데이터를 계산하는 중...</p>
+        </div>
+
+        <div class="card sector-card">
+          <div class="section-head">
+            <h3>3×3 섹터 위험도 (상위 95%)</h3>
+            <span class="mono hint" id="dominantHazardTag">주요 위험: --</span>
+          </div>
+          <div class="sector-grid" id="sectorMatrix"></div>
+          <div class="compare-strip">
+            <div>
+              <span class="hint">2D 기준</span>
+              <strong id="compare2dVal">--</strong>
+            </div>
+            <div>
+              <span class="hint">2.5D 융합</span>
+              <strong id="compare25dVal">--</strong>
+            </div>
+            <div>
+              <span class="hint">다이버 위험</span>
+              <strong class="mono" id="compareDiverVal">0.00</strong>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 정량 평가 및 벤치마크 섹션 -->
+    <section class="eval-section" aria-label="정량 평가 및 추론 벤치마크">
+      <div class="eval-grid">
+        <article class="card">
+          <div class="section-head">
+            <h2>SUIM 테스트셋 클래스별 IoU</h2>
+            <span class="mono metric-pill" id="evalMiouPill">mIoU --%</span>
+          </div>
+          <div class="iou-bars" id="iouBars"></div>
+        </article>
+
+        <div class="eval-right-col">
+          <article class="card">
+            <div class="section-head">
+              <h2>2D 면적 기반 vs. 2.5D 깊이 융합 회피 비교</h2>
+              <span class="mono hint" id="evalTestCount">테스트 110장</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>평가 항목</th>
+                    <th class="num">2D 면적</th>
+                    <th class="num">2.5D 융합</th>
+                    <th class="num">개선 폭</th>
+                  </tr>
+                </thead>
+                <tbody id="tableAvoidance"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="section-head">
+              <h2>듀얼 모델 추론 속도 벤치마크 (512×512)</h2>
+              <span class="mono metric-pill" id="benchSpeedupPill">--</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>정밀도</th>
+                    <th class="num">세그 (ms)</th>
+                    <th class="num">깊이 (ms)</th>
+                    <th class="num">평균 (ms)</th>
+                    <th class="num">P95 (ms)</th>
+                    <th class="num">FPS</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBench"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+torch
+torchvision
+transformers
+accelerate
+safetensors
+huggingface-hub
+opencv-python-headless
+pillow
+numpy
+scipy
+scikit-learn
+fastapi
+uvicorn[standard]
+python-multipart
+tqdm
+pytest
+brotli

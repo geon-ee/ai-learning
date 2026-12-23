@@ -1,0 +1,28 @@
+# Datasets & archives
+data/
+*.zip
+*.tar
+*.tar.gz
+
+# Model weights & caches
+checkpoints/
+.cache/
+*.pt
+*.pth
+*.onnx
+*.hdf5
+*.safetensors
+
+# Media & generated outputs
+outputs/
+*.mp4
+*.avi
+*.mov
+
+# Python & environments
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.DS_Store
