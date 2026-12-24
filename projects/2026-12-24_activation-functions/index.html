@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>활성화 함수 고르기</title>
+<style>
+/* 손실 지형 페이지와 같은 색입니다. 파랑은 출력, 자홍은 기울기, 모래색은 기울기가 거의 없는 땅입니다. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1d28);--ink:light-dark(#12303f,#e6f0f4);--ink2:light-dark(#48626f,#a3bbc6);
+  --line:light-dark(#c6d5dc,#2c4757);--wash:light-dark(#eaf4f9,#12303f);--sand:light-dark(#f6e5b3,#5a4b1f);
+  --grad:light-dark(#b5127b,#f277bd);--ball:light-dark(#e8590c,#ff8a47);--sea:light-dark(#0b5f94,#7cc1e6);--deep:#0b4a75}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1320px;margin:auto;padding:0 max(16px,3vw)}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.12;margin:0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:18px;line-height:1.35;margin:0}
+p{margin:0}a{color:var(--sea)}
+.lead{color:var(--ink2);max-width:44em}
+header.wrap{padding-top:22px;padding-bottom:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px 34px;align-items:end}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px}
+button,input,summary{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 15px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--sea)}
+button[aria-pressed=true]{background:var(--wash);border-color:var(--sea);font-weight:700}
+button.go{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:700;min-width:8.5em}
+button.go:hover{background:#0b5f94}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+code{font:14px/1.5 Consolas,"D2Coding",monospace;overflow-wrap:anywhere}
+.num,table{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+section.wrap{padding-top:40px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>span{margin-right:2px}
+
+/* 여섯 함수를 같은 자리에 놓는 격자 */
+.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px;margin-top:16px}
+.six article{border-top:2px solid var(--ink);padding-top:8px}
+.six svg,.six canvas{display:block;width:100%}
+.six header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;align-items:baseline}
+.six header span{font-size:14px;color:var(--ink2)}
+.read{display:flex;flex-wrap:wrap;gap:0 18px;font-size:15px}
+.read b{font-size:18px}.read .g b{color:var(--grad)}.read .f b{color:var(--sea)}
+.bar{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:8px 16px;align-items:center;background:var(--wash);padding:10px 16px;border-radius:6px}
+input[type=range]{width:100%;accent-color:var(--ball);height:28px}
+.bar output{font-weight:700;font-size:20px;min-width:3em;text-align:right}
+.bar .row,.bar p{grid-column:1/-1}
+.key{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:14px;color:var(--ink2);margin-top:12px}
+.key svg{width:30px;height:12px;vertical-align:-1px;margin-right:6px}
+
+.lab{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px 30px;margin-top:18px;align-items:start}
+.lab .six{margin-top:0}.ctl{display:grid;gap:16px}.ctl .row{margin-top:4px}.ctl .go{flex:1 1 100%}
+#count b{font-size:20px}
+.big{font-size:18px;font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:34px;margin-top:34px}
+.plot{position:relative;margin-top:10px}
+.plot svg{display:block;width:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:4px;padding:6px 11px;font-size:14px;line-height:1.5;white-space:nowrap;z-index:2}
+.tip i{font-style:normal;opacity:.8}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 8px 8px 0;text-align:left;border-bottom:1px solid var(--line);font-weight:400;vertical-align:top}
+th{font-size:14px;color:var(--ink2)}
+#rep td+td,#rep th+th{text-align:center;padding:8px 4px}
+#rep td+td{border:2px solid var(--bg);border-radius:6px;font-weight:700}
+.x{overflow-x:auto}
+.note{font-size:14px;color:var(--ink2);margin-top:8px;max-width:52em}
+.say{margin-top:12px;max-width:46em}
+.sw{display:inline-block;width:34px;height:16px;border-radius:3px;vertical-align:-2px}
+
+.deep{background:var(--deep);color:#fff;margin-top:48px;padding:38px 0 42px}
+.deep .lead,.deep .note{color:#dcecf5}
+.deep .two{margin-top:22px;gap:26px 44px}
+.deep th,.deep td{border-color:#4a7f9f}.deep th{color:#dcecf5}
+.deep h3{font-size:21px;padding-bottom:4px}
+.deep td:nth-child(2){font-weight:700;white-space:nowrap}
+.deep td small{display:block;font-size:14px;line-height:1.5;color:#dcecf5}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{padding:11px 0;cursor:pointer;min-height:44px}
+details>div{padding:0 0 16px 18px;max-width:46em}
+footer{font-size:14px;color:var(--ink2);padding-top:26px!important;padding-bottom:30px!important}
+@media(max-width:940px){.lab{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}.ctl .go{flex:none}header.wrap,.two{grid-template-columns:minmax(0,1fr)}.six{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}}
+@media(max-width:520px){.ctl{grid-template-columns:minmax(0,1fr);gap:12px}h2{font-size:23px}.read{gap:0 12px;font-size:14px}.read b{font-size:16px}.bar{padding:10px 12px}.big{font-size:17px}.deep td,.deep th{font-size:14px}.deep td:nth-child(2){white-space:normal}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>활성화 함수 고르기</h1>
+  <div><p><b>은닉층은 ReLU로 시작하고, 출력층은 맞히려는 답에 맞춰 고릅니다.</b> 왜 그런지는 기울기와 출력 범위를 보면 알 수 있습니다.</p>
+  <nav><a href="#shape">함수의 모양</a><a href="#train">학습 결과</a><a href="#fish">물고기 분류기</a><a href="#pick">고르는 기준</a></nav></div>
+</header>
+
+<div class="wrap" id="shape">
+  <div class="bar">
+    <label for="z">뉴런의 합</label><input id="z" type="range" min="-5" max="5" step="0.1"><output id="z-o" class="num" for="z"></output>
+    <div class="row" id="zs"></div>
+    <p id="z-say" aria-live="polite"></p>
+  </div>
+  <div class="key"><span><svg viewBox="0 0 30 12"><path d="M0 6H30" stroke="var(--sea)" stroke-width="3"/></svg>출력</span><span><svg viewBox="0 0 30 12"><path d="M0 6H30" stroke="var(--grad)" stroke-width="2.5" stroke-dasharray="6 4"/></svg>기울기</span><span><svg viewBox="0 0 30 12"><path d="M0 0H30V12H0z" fill="var(--sand)"/></svg>기울기가 0.05보다 작은 구간</span></div>
+  <div class="six" id="shapes"></div>
+</div>
+
+<section class="wrap" id="train" aria-labelledby="h-train">
+  <h2 id="h-train">같은 문제를 풀게 하면 결과가 이렇게 달라집니다</h2>
+  <p class="lead">파란 점과 주황 점을 나누는 작은 신경망 여섯 개를 지금 이 페이지에서 학습시킵니다. 점, 시작 가중치, 학습률은 모두 같고 은닉층의 활성화 함수만 다릅니다. 선은 신경망이 그은 경계입니다. 경계의 모양도 함수를 닮아서 ReLU는 각지고 Tanh와 GELU는 둥급니다.</p>
+  <div class="lab">
+    <div class="ctl">
+      <div class="row"><button class="go" id="run">학습 시작</button><button id="seed">시작값 바꾸기</button></div>
+      <div><span>은닉층 수</span><div class="row" id="depths"></div></div>
+      <div><span>점 무늬</span><div class="row" id="kinds"></div></div>
+      <p class="num" id="count"></p>
+      <p class="note">꺼진 뉴런은 160개 점 모두에서 기울기가 0.001보다 작은 뉴런입니다.</p>
+    </div>
+    <div class="six" id="maps"></div>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3 id="g-title">학습을 시작할 때 층마다 도착한 기울기</h3>
+      <div class="plot"><svg id="grads" height="270" role="img" aria-labelledby="g-title"></svg><div class="tip num" id="g-tip" hidden></div></div>
+      <p class="say num" id="g-say"></p>
+      <p class="note">세로 눈금 한 칸은 100배 차이입니다. 역전파는 층을 지날 때마다 활성화 함수의 기울기를 곱합니다. Sigmoid의 기울기는 가장 커도 0.25라서 층이 쌓일수록 앞쪽 층에 남는 값이 급격히 작아집니다.</p>
+    </div>
+    <div>
+      <h3>우연이 아닌지 시작값 40개로 반복</h3>
+      <div class="x" style="margin-top:10px"><table id="rep"><thead><tr><th>은닉층 수</th><th>1</th><th>2</th><th>4</th><th>6</th></tr></thead><tbody></tbody></table></div>
+      <p class="note">동그라미 무늬를 3,000번 갱신한 뒤 점을 95% 넘게 맞힌 횟수입니다. ‘시작값 바꾸기’를 누를 때 나오는 1~40번째 시작값을 PyTorch로 미리 계산했습니다. 학습률은 0.3이고, 다른 학습률에서는 횟수가 달라집니다.</p>
+      <p class="say">6층에서는 ReLU도 40번 중 5번 실패했습니다. 함수만 잘 고른다고 끝나지 않아서, 깊은 모델은 배치 정규화나 잔차 연결 같은 방법을 함께 씁니다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="fish" aria-labelledby="h-fish">
+  <h2 id="h-fish">물고기 분류기에서는 활성화 함수를 빼도 다 맞혔습니다</h2>
+  <p class="lead">4장 분류기에서 ReLU 두 곳만 다른 함수로 바꾸고, 시작값 20개로 각각 학습시켰습니다. 최대 풀링은 그대로 두었습니다. 점 하나가 한 번의 학습입니다.</p>
+  <div class="row" style="margin-top:14px" id="eps"></div>
+  <div class="plot"><svg id="dots" role="img" aria-label="활성화 함수별로 검증 사진 61장 중 맞힌 장수"></svg><div class="tip num" id="d-tip" hidden></div></div>
+  <p class="say" id="f-say"></p>
+  <p class="say"><b>이 문제가 쉬운 까닭은 배경색에 있습니다.</b> 몰라는 청록색 <span class="sw" style="background:rgb(18,158,212)"></span>, 파브다는 파란색 <span class="sw" style="background:rgb(51,143,227)"></span> 배경에서 찍혔습니다. 물고기를 보지 않고 사진 네 모서리의 평균 색만 넣어도 검증 사진 61장을 모두 맞혔습니다. 그래서 이 자료의 정답률만으로는 활성화 함수의 좋고 나쁨을 가리기 어렵습니다.</p>
+</section>
+
+<div class="deep" id="pick"><div class="wrap">
+  <h2>고르는 기준</h2>
+  <p class="lead">먼저 그 층이 출력층인지 은닉층인지 확인합니다. 출력층은 답의 범위가, 은닉층은 기울기가 살아남는지가 기준입니다.</p>
+  <div class="two">
+    <div><h3>출력층: 맞히려는 답이 무엇인가</h3>
+      <table><thead><tr><th>맞히려는 답</th><th>함수</th><th>이유와 PyTorch에서 쓰는 법</th></tr></thead><tbody>
+      <tr><td>둘 중 하나<small>물고기가 있다, 없다</small></td><td>Sigmoid</td><td>0과 1 사이라서 확률로 읽습니다.<small>모델 끝에 붙이지 않고 <code>BCEWithLogitsLoss</code>에 원점수를 넣습니다.</small></td></tr>
+      <tr><td>여럿 중 하나<small>몰라, 파브다</small></td><td>Softmax</td><td>모든 확률의 합이 1이 됩니다.<small><code>cross_entropy</code> 안에 들어 있어 실습 모델 끝에는 함수가 없습니다.</small></td></tr>
+      <tr><td>해당하는 것 모두<small>사진에 있는 어종 전부</small></td><td>항목마다 Sigmoid</td><td>항목끼리 서로 영향을 주지 않습니다.<small><code>BCEWithLogitsLoss</code></small></td></tr>
+      <tr><td>범위가 없는 수<small>수온</small></td><td>없음</td><td>음수와 큰 수도 그대로 내보냅니다.<small><code>MSELoss</code></small></td></tr>
+      <tr><td>0보다 큰 수<small>파고</small></td><td>Softplus</td><td>항상 양수이고 기울기가 0으로 끊기지 않습니다.<small>출력층에 ReLU를 쓰면 0에 갇힐 수 있습니다.</small></td></tr>
+      </tbody></table></div>
+    <div><h3>은닉층: ReLU로 시작하고 문제가 보이면 바꾼다</h3>
+      <table><thead><tr><th>상황</th><th>함수</th><th>이유</th></tr></thead><tbody>
+      <tr><td>처음 만드는 모델</td><td>ReLU</td><td>양수에서 기울기가 1이라 잘 줄지 않고, 계산이 간단합니다.</td></tr>
+      <tr><td>출력이 늘 0인 뉴런이 많다</td><td>Leaky ReLU</td><td>음수에서도 기울기 0.01이 남아 다시 움직일 수 있습니다.<small>먼저 학습률을 낮춰 봅니다.</small></td></tr>
+      <tr><td>Transformer 구조를 쓴다</td><td>GELU</td><td>이 계열에서 널리 쓰는 설정입니다.<small>이미 학습된 모델을 쓸 때는 원래 함수를 바꾸지 않습니다.</small></td></tr>
+      <tr><td>층이 얕거나 출력이 −1과 1 사이여야 한다</td><td>Tanh</td><td>0을 중심으로 양수와 음수를 고르게 냅니다.</td></tr>
+      <tr><td>값을 얼마나 통과시킬지 정한다<small>LSTM의 게이트</small></td><td>Sigmoid</td><td>0이면 막고 1이면 모두 통과시킵니다.<small>깊은 은닉층의 기본 함수로는 피합니다.</small></td></tr>
+      </tbody></table></div>
+  </div>
+  <p class="note" style="margin-top:18px">비교 실험을 할 때는 함수만 바꾸고 시작값을 여러 개 써 봅니다. 함수마다 알맞은 학습률이 달라서 학습률도 몇 가지 함께 시험해야 공정합니다.</p>
+</div></div>
+
+<section class="wrap" aria-labelledby="h-try">
+  <h2 id="h-try" style="margin-bottom:12px">먼저 예상하고 확인해 보기</h2>
+  <details><summary>은닉층을 1개로 줄이면 Sigmoid도 동그라미를 나눌 수 있을까요?</summary><div><p>나눌 수 있습니다. 시작값 40개에서 모두 성공했습니다. 곱해지는 기울기가 한 번뿐이라 첫 층까지 신호가 남기 때문입니다. 다만 다른 함수보다 오래 걸립니다. Sigmoid가 틀린 함수인 것은 아니고, 깊게 쌓을 때 불리합니다.</p><button data-try="1">은닉층 1개로 학습</button></div></details>
+  <details><summary>활성화 함수가 없으면 은닉층을 6개로 늘려도 왜 직선뿐일까요?</summary><div><p>가중합을 여러 번 해도 결국 하나의 가중합으로 합쳐지기 때문입니다. 층 사이에 꺾이는 함수가 있어야 동그라미처럼 굽은 경계를 만들 수 있습니다.</p><button data-try="6">은닉층 6개로 학습</button></div></details>
+  <details><summary>실습 분류기의 마지막 층 뒤에 ReLU를 붙이면 어떻게 될까요?</summary><div><p>학습률 0.03으로 시작값 12개를 시험하니 12번 모두 검증 사진 전체에서 두 점수가 0이 되었습니다. 두 어종의 확률이 똑같이 0.5가 되고, 기울기도 0이라 더 배우지 못합니다. 원점수에는 음수가 필요하므로 출력층에는 ReLU를 붙이지 않습니다.</p></div></details>
+</section>
+<footer class="wrap">물고기 실험: SmallFishBD v1(Md Hasanul Ferdaus 외, CC BY 4.0)의 학습 사진 240장과 검증 사진 61장, 학습률 0.03, 24장씩 갱신, RTX 5060에서 측정했습니다. 같은 코드도 장치에 따라 결과가 조금 달라질 수 있습니다. 분류기 구조와 조건은 부경대학교 2026 인공지능 부트캠프 4일차 교재를 따랐습니다. Leaky ReLU의 음수 쪽 기울기는 0.01입니다.</footer>
+
+<script>
+{
+/* ───────── 1. 활성화 함수: 출력 f와 기울기 d ───────── */
+const phi=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+const cdf=z=>{                                   // 표준정규 누적분포의 근사식, 오차 1천만분의 1 안팎 (GELU에 사용)
+  const x=Math.abs(z)/Math.SQRT2,t=1/(1+x/2);
+  const q=.5*t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));
+  return z>0?1-q:q;
+};
+const sig=z=>1/(1+Math.exp(-z));
+const FN=[
+  {id:'none',name:'없음',range:'출력 그대로, 기울기 항상 1',f:z=>z,d:()=>1},
+  {id:'sigmoid',name:'Sigmoid',range:'출력 0~1, 기울기 최대 0.25',f:sig,d:z=>{const s=sig(z);return s*(1-s)}},
+  {id:'tanh',name:'Tanh',range:'출력 −1~1, 기울기 최대 1',f:Math.tanh,d:z=>{const t=Math.tanh(z);return 1-t*t}},
+  {id:'relu',name:'ReLU',range:'출력 0 이상, 기울기 0 또는 1',f:z=>z>0?z:0,d:z=>z>0?1:0},
+  {id:'leaky',name:'Leaky ReLU',range:'음수는 0.01배, 기울기 0.01 또는 1',f:z=>z>0?z:.01*z,d:z=>z>0?1:.01},
+  {id:'gelu',name:'GELU',range:'부드러운 ReLU, 기울기 최대 약 1.13',f:z=>z*cdf(z),d:z=>cdf(z)+z*phi(z)}];
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const minus=s=>String(s).replace('-','−');
+const fmt=(v,d=4)=>{const s=String(+v.toFixed(d));return minus(s==='-0'?'0':s)};
+const tiny=v=>{if(v===0)return '0';const p=Math.max(2,-Math.floor(Math.log10(Math.abs(v))));return minus(v.toFixed(Math.min(p,14)))};
+const T=(x,y,s,o='')=>`<text x="${x}" y="${y}" font-size="13" fill="var(--ink2)" ${o}>${s}</text>`;
+
+/* ───────── 2. 모양 비교 ───────── */
+let z=4;
+const XR=5,Y0=-1.35,Y1=3.2;
+const presets=[['사진 C의 합',.2],['편향이 −0.3일 때',-.1],['크게 양수',4],['크게 음수',-4]];
+$('zs').innerHTML=presets.map(p=>`<button data-z="${p[1]}">${p[0]} ${fmt(p[1])}</button>`).join('');
+$('shapes').innerHTML=FN.map(f=>`<article><header><h3>${f.name}</h3><span>${f.range}</span></header><svg id="s-${f.id}" height="150" role="img" aria-label="${f.name}의 출력과 기울기 곡선"></svg><div class="read num"><span class="f">출력 <b id="o-${f.id}"></b></span><span class="g">기울기 <b id="d-${f.id}"></b></span></div></article>`).join('');
+let sx,sy;
+const shapes=()=>{
+  for(const f of FN){
+    const el=$('s-'+f.id),W=el.clientWidth||300,H=150,l=24;
+    sx=v=>l+(W-l-6)*(v+XR)/(2*XR); sy=v=>6+(H-24)*(1-(v-Y0)/(Y1-Y0));
+    const n=500,pt=g=>Array.from({length:n+1},(_,i)=>{const v=-XR+2*XR*i/n;return `${sx(v).toFixed(1)},${sy(g(v)).toFixed(1)}`}).join(' ');
+    let zone='',a=null;
+    for(let i=0;i<=n+1;i++){const v=-XR+2*XR*i/n,low=i<=n&&Math.abs(f.d(v))<.05;if(low&&a===null)a=v;if(!low&&a!==null){zone+=`<rect x="${sx(a)}" width="${Math.max(1,sx(Math.min(v,XR))-sx(a))}" y="${sy(Y1)}" height="${sy(Y0)-sy(Y1)}" fill="var(--sand)"/>`;a=null}}
+    el.innerHTML=`<clipPath id="c-${f.id}"><rect x="${l}" y="${sy(Y1)}" width="${W-l-6}" height="${sy(Y0)-sy(Y1)}"/></clipPath>${zone}`
+      +[-1,0,1,2,3].map(v=>`<line x1="${l}" x2="${W-6}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(${v?'--line':'--ink2'})"/>`+T(l-6,sy(v)+4,minus(v),'text-anchor="end"')).join('')
+      +[-4,-2,0,2,4].map(v=>T(sx(v),H-2,minus(v),'text-anchor="middle"')).join('')
+      +`<g clip-path="url(#c-${f.id})"><polyline points="${pt(f.d)}" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-dasharray="6 4"/><polyline points="${pt(f.f)}" fill="none" stroke="var(--sea)" stroke-width="3" stroke-linejoin="round"/></g><g id="m-${f.id}"></g>`;
+    el.sx=sx;el.sy=sy;
+  }
+  mark();
+};
+const mark=()=>{
+  $('z').value=z;$('z-o').textContent=fmt(z,1);
+  $('zs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.z===z)));
+  for(const f of FN){
+    const el=$('s-'+f.id),x=el.sx(z),v=f.f(z),d=f.d(z),y=Math.max(el.sy(Y1),Math.min(el.sy(Y0),el.sy(v)));
+    $('m-'+f.id).innerHTML=`<line x1="${x}" x2="${x}" y1="${el.sy(Y1)}" y2="${el.sy(Y0)}" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${el.sy(d)}" r="4.5" fill="var(--grad)" stroke="var(--bg)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="6.5" fill="var(--ball)" stroke="var(--bg)" stroke-width="2"/>`;
+    $('o-'+f.id).textContent=fmt(v);$('d-'+f.id).textContent=fmt(d);
+  }
+  const low=FN.filter(f=>Math.abs(f.d(z))<.05);
+  $('z-say').textContent=low.length?`기울기가 거의 없는 함수: ${low.map(f=>`${f.name} ${fmt(f.d(z))}`).join(', ')}. 역전파로 돌아온 신호가 여기서 거의 끊깁니다.`:'여섯 함수 모두 기울기가 남아 있어 신호가 앞쪽 층으로 이어집니다.';
+};
+$('z').oninput=e=>{z=+e.target.value;mark()};
+$('zs').onclick=e=>{const b=e.target.closest('button');if(b){z=+b.dataset.z;mark()}};
+
+/* ───────── 3. 이 페이지에서 직접 학습하는 신경망 ───────── */
+const WIDTH=8,N=160,LR=.3,LAST=3000;
+const rand=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const makeData=kind=>{                           // 짝수 번째는 주황(0), 홀수 번째는 파랑(1)
+  const r=rand(7),X=new Float64Array(N*2),y=new Float64Array(N),gauss=()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
+  for(let i=0;i<N;i++){const c=y[i]=i%2;let a,b;
+    if(kind==='ring'){const t=r()*2*Math.PI,q=c?r()*.9:1.5+r()*.8;a=q*Math.cos(t);b=q*Math.sin(t)}
+    else{const t=r()*Math.PI;a=(c?Math.cos(t)-.5:.5-Math.cos(t))*1.4+gauss()*.15;b=(c?Math.sin(t)-.25:.25-Math.sin(t))*1.4+gauss()*.15}
+    X[i*2]=a;X[i*2+1]=b}
+  return {X,y};
+};
+const makeInit=(depth,seed)=>{                   // PyTorch의 기본값처럼 ±1/√(입력 수) 사이에서 고르게 뽑기
+  const r=rand(seed),s=[2,...Array(depth).fill(WIDTH),1],W=[],B=[];
+  for(let l=0;l<s.length-1;l++){const k=1/Math.sqrt(s[l]);W.push(Float64Array.from({length:s[l]*s[l+1]},()=>(r()*2-1)*k));B.push(Float64Array.from({length:s[l+1]},()=>(r()*2-1)*k))}
+  return {s,W,B};
+};
+class Net{
+  constructor(fn,init){this.fn=fn;this.s=init.s;this.W=init.W.map(a=>a.slice());this.B=init.B.map(a=>a.slice());this.L=this.W.length;this.buf={}}
+  forward(X,n){                                  // 가중합 → 활성화 함수를 층마다 반복
+    const m=this.buf[n]??={Z:this.B.map(b=>new Float64Array(b.length*n)),H:this.B.map(b=>new Float64Array(b.length*n))};
+    let h=X;const f=this.fn.f;
+    for(let l=0;l<this.L;l++){const I=this.s[l],O=this.s[l+1],W=this.W[l],B=this.B[l],Z=m.Z[l],H=m.H[l],last=l===this.L-1;
+      for(let i=0;i<n;i++)for(let o=0;o<O;o++){let v=B[o];for(let k=0;k<I;k++)v+=W[o*I+k]*h[i*I+k];Z[i*O+o]=v;H[i*O+o]=last?v:f(v)}
+      h=H}
+    return m;
+  }
+  grads(X,y,n){                                  // 역전파: 출력층에서 앞쪽 층으로
+    const m=this.forward(X,n),d=this.fn.d,gW=this.W.map(a=>new Float64Array(a.length)),gB=this.B.map(a=>new Float64Array(a.length));
+    let e=new Float64Array(n);const z=m.Z[this.L-1];for(let i=0;i<n;i++)e[i]=(sig(z[i])-y[i])/n;
+    for(let l=this.L-1;l>=0;l--){const I=this.s[l],O=this.s[l+1],h=l?m.H[l-1]:X,W=this.W[l],p=l?new Float64Array(n*I):null;
+      for(let i=0;i<n;i++)for(let o=0;o<O;o++){const q=e[i*O+o];gB[l][o]+=q;for(let k=0;k<I;k++){gW[l][o*I+k]+=q*h[i*I+k];if(p)p[i*I+k]+=q*W[o*I+k]}}
+      if(p){const Z=m.Z[l-1];for(let j=0;j<p.length;j++)p[j]*=d(Z[j]);e=p}}
+    return {gW,gB};
+  }
+  step(X,y,n){const {gW,gB}=this.grads(X,y,n);for(let l=0;l<this.L;l++){const W=this.W[l],B=this.B[l];for(let i=0;i<W.length;i++)W[i]-=LR*gW[l][i];for(let i=0;i<B.length;i++)B[i]-=LR*gB[l][i]}}
+  hit(X,y,n){const z=this.forward(X,n).Z[this.L-1];let c=0;for(let i=0;i<n;i++)c+=(z[i]>0)===(y[i]>0);return c}
+  off(n){let c=0;const m=this.buf[n];for(let l=0;l<this.L-1;l++){const O=this.s[l+1];for(let o=0;o<O;o++){let on=false;for(let i=0;i<n&&!on;i++)on=Math.abs(this.fn.d(m.Z[l][i*O+o]))>=.001;c+=!on}}return c}
+}
+let kind='ring',depth=4,seed=1,data,nets,first,step=0,on=false,turn=0,prev=0;
+$('maps').innerHTML=FN.map(f=>`<article><header><h3>${f.name}</h3><b class="big num" id="a-${f.id}"></b></header><canvas id="p-${f.id}" role="img" aria-label="${f.name} 신경망이 나눈 영역"></canvas><p class="note num" id="q-${f.id}" style="margin-top:4px"></p></article>`).join('');
+$('depths').innerHTML=[1,2,4,6].map(d=>`<button data-d="${d}">${d}개</button>`).join('');
+$('kinds').innerHTML=[['ring','동그라미'],['moon','초승달']].map(k=>`<button data-k="${k[0]}">${k[1]}</button>`).join('');
+const rms=a=>Math.sqrt(a.reduce((s,v)=>s+v*v,0)/a.length);
+const build=()=>{
+  on=false;step=0;data=makeData(kind);const init=makeInit(depth,seed*101);nets=FN.map(f=>new Net(f,init));
+  first=nets.map(n=>n.grads(data.X,data.y,N).gW.map(rms));
+  $('depths').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===depth)));
+  $('kinds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===kind)));
+  paint();gradChart();
+};
+const GX=52,GY=44,DX=2.95,DY=2.478,grid=new Float64Array(GX*GY*2);
+for(let j=0;j<GY;j++)for(let i=0;i<GX;i++){grid[(j*GX+i)*2]=-DX+2*DX*i/(GX-1);grid[(j*GX+i)*2+1]=DY-2*DY*j/(GY-1)}
+const cell=document.createElement('canvas');cell.width=GX;cell.height=GY;const cc=cell.getContext('2d',{willReadFrequently:true}),img=cc.createImageData(GX,GY);
+let C={};
+const colors=()=>{const get=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();cc.fillStyle=c;cc.fillRect(0,0,1,1);const p=cc.getImageData(0,0,1,1).data;return [p[0],p[1],p[2]]};C={bg:get('--bg'),sea:get('--sea'),ball:get('--ball'),ink:get('--ink')}};
+const css=c=>`rgb(${c.join()})`;
+const paint=()=>{
+  nets.forEach((net,q)=>{
+    const f=FN[q],cv=$('p-'+f.id),W=cv.clientWidth||300,H=Math.round(W*DY/DX),D=Math.min(2,devicePixelRatio||1);
+    if(cv.width!==Math.round(W*D)){cv.width=Math.round(W*D);cv.height=Math.round(H*D);cv.style.height=H+'px'}
+    const g=cv.getContext('2d'),v=net.forward(grid,GX*GY).Z[net.L-1];
+    for(let i=0;i<GX*GY;i++){const t=2*sig(v[i])-1,c=t>0?C.sea:C.ball,a=Math.abs(t)*.42;for(let k=0;k<3;k++)img.data[i*4+k]=C.bg[k]+(c[k]-C.bg[k])*a;img.data[i*4+3]=255}
+    cc.putImageData(img,0,0);g.setTransform(D,0,0,D,0,0);g.imageSmoothingEnabled=true;
+    const dx=W/(GX-1),dy=H/(GY-1);g.drawImage(cell,-dx/2,-dy/2,W+dx,H+dy);
+    g.beginPath();                               // 점수가 0인 곳을 이어 경계 그리기
+    for(let j=0;j<GY-1;j++)for(let i=0;i<GX-1;i++){const a=v[j*GX+i],b=v[j*GX+i+1],c=v[(j+1)*GX+i+1],d=v[(j+1)*GX+i],p=[];
+      if(a>0!==b>0)p.push([i+a/(a-b),j]);if(b>0!==c>0)p.push([i+1,j+b/(b-c)]);if(c>0!==d>0)p.push([i+d/(d-c),j+1]);if(d>0!==a>0)p.push([i,j+a/(a-d)]);
+      for(let k=0;k+1<p.length;k+=2){g.moveTo(p[k][0]*dx,p[k][1]*dy);g.lineTo(p[k+1][0]*dx,p[k+1][1]*dy)}}
+    g.strokeStyle=css(C.ink);g.lineWidth=2.5;g.lineCap='round';g.stroke();
+    const r=W<220?2.4:3.4;for(let i=0;i<N;i++){g.beginPath();g.arc((data.X[i*2]+DX)/(2*DX)*W,(DY-data.X[i*2+1])/(2*DY)*H,r,0,7);g.fillStyle=css(data.y[i]?C.sea:C.ball);g.fill();g.strokeStyle=css(C.bg);g.lineWidth=1;g.stroke()}
+    g.strokeStyle=css(C.ink);g.lineWidth=1;g.strokeRect(.5,.5,W-1,H-1);
+    const hit=net.hit(data.X,data.y,N);$('a-'+f.id).textContent=`${hit} / ${N}점`;
+    $('q-'+f.id).textContent=`꺼진 뉴런 ${net.off(N)} / ${WIDTH*depth}`;
+  });
+  $('count').innerHTML=`<b>${step.toLocaleString()}</b>번 갱신 / ${LAST.toLocaleString()}번`;
+  $('run').textContent=on?'멈춤':step>=LAST?'다시 학습':step?'이어서 학습':'학습 시작';
+};
+const go=n=>{for(let k=0;k<n&&step<LAST;k++,step++)for(const net of nets)net.step(data.X,data.y,N)};
+const loop=()=>{
+  if(!on) return;
+  const t=performance.now(),gap=Math.min(250,t-prev);prev=t;           // 화면이 느린 컴퓨터에서는 한 번에 더 많이 계산합니다
+  const want=Math.min(24,2+(step>>5))*Math.max(1,gap/17);let k=0;
+  while(k<want&&performance.now()-t<Math.max(14,gap*.5)){go(1);k++}
+  if(step>=LAST)on=false;
+  if(!on||step<300||++turn%3===0)paint();       // 뒤로 갈수록 변화가 느려서 세 번에 한 번만 그립니다
+  if(on)requestAnimationFrame(loop);
+};
+const play=()=>{if(step>=LAST)build();if(still.matches){go(LAST);paint();return}on=true;prev=performance.now();paint();requestAnimationFrame(loop)};
+$('run').onclick=()=>{if(on){on=false;paint()}else play()};
+$('seed').onclick=()=>{seed++;build();play()};
+$('depths').onclick=e=>{const b=e.target.closest('button');if(b){depth=+b.dataset.d;build();play()}};
+$('kinds').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;build();play()}};
+document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{kind='ring';depth=+b.dataset.try;build();play();$('train').scrollIntoView({behavior:still.matches?'auto':'smooth'})});
+
+/* ───────── 4. 층별 기울기 ───────── */
+let gx=[];
+const gradChart=()=>{
+  const el=$('grads'),W=el.clientWidth||500,H=270,l=48,r=104,t=12,b=34,n=depth+1,lo=-9,hi=-1;
+  const x=i=>l+(W-l-r)*i/(n-1),y=v=>t+(H-t-b)*(hi-Math.max(lo,Math.min(hi,Math.log10(v))))/(hi-lo);
+  gx=Array.from({length:n},(_,i)=>x(i));
+  const sup=k=>'10'+String(k).replace(/./g,c=>({'-':'⁻'}[c]||'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]));
+  const line=(q,c,w,dash='')=>`<polyline points="${first[q].map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="var(${c})" stroke-width="${w}" ${dash}/>`+first[q].map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${w>2?5:4}" fill="var(${c})" stroke="var(--bg)" stroke-width="2"/>`).join('');
+  const s=y(first[1][0]),o=first.filter((_,i)=>i!==1).map(a=>a[0]).sort((a,b)=>a-b);
+  // 이름표는 오른쪽 끝에서 겹치므로 첫 층의 선 옆에 둡니다
+  el.innerHTML=[-9,-7,-5,-3,-1].map(k=>`<line x1="${l}" x2="${W-r}" y1="${y(10**k)}" y2="${y(10**k)}" stroke="var(--line)"/>`+T(l-8,y(10**k)+4,sup(k),'text-anchor="end"')).join('')
+    +Array.from({length:n},(_,i)=>T(x(i),H-10,i===0?'첫 층':i===n-1?'출력층':W<460&&n>5?i+1:(i+1)+'층','text-anchor="middle"')).join('')
+    +[0,2,3,4,5].map(q=>line(q,'--sea',1.5)).join('')+line(1,'--grad',3)
+    +`<g font-weight="700">${T(x(n-1)+12,y(first[1][n-1])-6,'Sigmoid','style="fill:var(--grad);font-size:15px"')}${T(x(n-1)+12,y(first[3][n-1])+18,'나머지 다섯','style="fill:var(--sea);font-size:15px"')}</g><line id="g-hair" y1="${t}" y2="${H-b}" stroke="var(--ink)" visibility="hidden"/>`;
+  const k=first[3][0]/first[1][0];
+  $('g-say').textContent=`첫 층에 도착한 기울기는 Sigmoid ${tiny(first[1][0])}, ReLU ${tiny(first[3][0])}입니다. ${k>1.5?`ReLU 쪽이 약 ${Math.round(k).toLocaleString()}배 큽니다.`:'이 정도 깊이에서는 차이가 크지 않습니다.'}`;
+};
+const near=(e,el,xs)=>{const m=e.clientX-el.getBoundingClientRect().left;let k=0;xs.forEach((v,i)=>{if(Math.abs(v-m)<Math.abs(xs[k]-m))k=i});return k};
+$('grads').onpointermove=$('grads').onpointerdown=e=>{
+  const el=$('grads'),k=near(e,el,gx),tp=$('g-tip');$('g-hair').setAttribute('x1',gx[k]);$('g-hair').setAttribute('x2',gx[k]);$('g-hair').setAttribute('visibility','visible');
+  tp.innerHTML=FN.map((f,i)=>[first[i][k],f.name]).sort((a,b)=>b[0]-a[0]).map(q=>`<b>${tiny(q[0])}</b> <i>${q[1]}</i>`).join('<br>');tp.hidden=false;
+  const right=gx[k]+tp.offsetWidth+16>el.clientWidth;tp.style.left=(right?gx[k]-tp.offsetWidth-12:gx[k]+12)+'px';tp.style.top='20px';
+};
+$('grads').onpointerleave=()=>{$('g-tip').hidden=true;$('g-hair').setAttribute('visibility','hidden')};
+
+/* ───────── 5. 미리 계산한 실험 기록 ───────── */
+const REP={none:[0,0,0,0],sigmoid:[40,38,0,0],tanh:[40,40,40,40],relu:[40,40,40,35],leaky:[40,40,40,38],gelu:[40,40,40,37]};
+$('rep').tBodies[0].innerHTML=FN.map(f=>`<tr><td>${f.name}</td>${REP[f.id].map(v=>`<td style="background:color-mix(in srgb,var(--sea) ${v?14+v*.4:0}%,var(--bg))">${v}</td>`).join('')}</tr>`).join('');
+const FISH={"none":{"5":[22,25,25,25,26,33,35,37,46,56,57,58,59,59,59,59,60,60,60,60],"20":[61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61]},"sigmoid":{"5":[25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25],"20":[17,18,18,19,19,22,24,25,25,25,25,25,25,25,25,25,25,26,32,39]},"tanh":{"5":[25,25,25,26,31,33,34,39,41,48,56,57,58,58,59,59,59,60,61,61],"20":[61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61]},"relu":{"5":[25,25,25,25,26,26,31,35,38,40,46,47,48,50,51,54,55,59,59,60],"20":[59,60,60,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61]},"leaky":{"5":[25,25,25,25,25,32,35,35,36,39,40,41,51,53,53,57,60,60,61,61],"20":[55,60,60,60,60,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61]},"gelu":{"5":[25,25,32,36,36,36,36,38,39,41,43,47,49,51,52,54,56,60,61,61],"20":[60,60,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61,61]}};
+let ep='20';
+$('eps').innerHTML=[['5','5에포크 (실습 설정)'],['20','20에포크']].map(q=>`<button data-e="${q[0]}">${q[1]}</button>`).join('');
+const mid=a=>(a[9]+a[10])/2;
+const fish=()=>{
+  $('eps').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.e===ep)));
+  const el=$('dots'),W=el.clientWidth||700,rowH=46,t=30,H=t+rowH*6+34,l=98,r=W<560?70:150,x=v=>l+(W-l-r)*(v-10)/51;
+  el.setAttribute('height',H);
+  let s=[10,20,30,40,50,61].map(v=>`<line x1="${x(v)}" x2="${x(v)}" y1="${t}" y2="${H-30}" stroke="var(--line)"/>`+T(x(v),H-10,v,'text-anchor="middle"')).join('')+T(x(61)+16,H-10,'장 맞힘')
+    +`<line x1="${x(36)}" x2="${x(36)}" y1="${t-6}" y2="${H-30}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="4 4"/>`+T(x(36),t-12,'36장: 전부 몰라로 답할 때','text-anchor="middle"');
+  FN.forEach((f,i)=>{
+    const a=FISH[f.id][ep],y=t+rowH*(i+.5),same={};
+    s+=`<text x="${l-12}" y="${y+5}" text-anchor="end" font-size="15" fill="var(--ink)" font-weight="700">${f.name}</text>`;
+    for(const v of a){const k=same[v]=(same[v]??-1)+1;s+=`<circle cx="${x(v)}" cy="${y+(k%2?1:-1)*Math.ceil(k/2)*1.7}" r="4.5" fill="var(--sea)" fill-opacity=".45" stroke="var(--bg)" stroke-width=".8"/>`}
+    s+=`<line x1="${x(mid(a))}" x2="${x(mid(a))}" y1="${y-19}" y2="${y+19}" stroke="var(--ball)" stroke-width="4" stroke-linecap="round"/><text x="${x(61)+16}" y="${y+5}" font-size="15" fill="var(--ink)"><tspan font-weight="700">${mid(a)}</tspan>${W<560?'':` <tspan fill="var(--ink2)" font-size="13">(${a[0]}~${a[19]})</tspan>`}</text><rect data-i="${i}" x="0" y="${y-rowH/2}" width="${W}" height="${rowH}" fill="transparent"/>`;
+  });
+  el.innerHTML=s+T(x(61)+16,t-12,W<560?'중앙값':'중앙값 (최소~최대)');
+  $('f-say').textContent=ep==='20'?'20에포크 뒤에는 Sigmoid만 중앙값 25장에 머물렀습니다. 25장은 전부 파브다로 답할 때와 같은 장수입니다. 활성화 함수가 없는 모델은 20번 모두 61장을 맞혔습니다.':'실습 설정인 5에포크에서는 Sigmoid를 뺀 다섯 함수의 결과가 시작값에 따라 크게 흔들립니다. 한 번 돌려 보고 어느 함수가 낫다고 말하기 어려운 상태입니다. 주황 선은 중앙값입니다.';
+};
+$('eps').onclick=e=>{const b=e.target.closest('button');if(b){ep=b.dataset.e;fish()}};
+$('dots').onpointermove=$('dots').onpointerdown=e=>{const i=e.target.dataset?.i,tp=$('d-tip');if(i===undefined){tp.hidden=true;return}const a=FISH[FN[i].id][ep],c=a.filter(v=>v===61).length;tp.innerHTML=`<b>${FN[i].name}: 중앙값 ${mid(a)}장</b><br><i>가장 적게 ${a[0]}장, 가장 많이 ${a[19]}장, 61장을 다 맞힌 횟수 ${c}/20</i>`;tp.hidden=false;const m=e.clientX-$('dots').getBoundingClientRect().left;tp.style.left=Math.max(0,Math.min($('dots').clientWidth-tp.offsetWidth,m-tp.offsetWidth/2))+'px';tp.style.top=(30+46*i-tp.offsetHeight+6)+'px'};
+$('dots').onpointerleave=()=>$('d-tip').hidden=true;
+
+/* ───────── 6. 시작 ───────── */
+const redraw=()=>{colors();shapes();paint();gradChart();fish()};
+colors();build();redraw();
+let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;redraw()}});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
+new IntersectionObserver((q,o)=>{if(q.some(v=>v.isIntersecting)){o.disconnect();if(!step)play()}},{threshold:.15}).observe($('maps'));
+window.lab={FN,Net,makeInit,makeData,get nets(){return nets},get data(){return data}};   // 콘솔에서 값을 확인할 때 씁니다
+}
+</script>
+</body>
+</html>

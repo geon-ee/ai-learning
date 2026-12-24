@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>손실 지형을 내려가는 공</title>
+<style>
+/* 색은 해도(바다 지도)에서 가져왔습니다. 얕은 곳은 옅은 파랑, 깊은 곳은 짙은 파랑, 땅은 모래색입니다. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1d28);--ink:light-dark(#12303f,#e6f0f4);--ink2:light-dark(#48626f,#a3bbc6);
+  --line:light-dark(#c6d5dc,#2c4757);--wash:light-dark(#eaf4f9,#12303f);
+  --land:#f2d88c;--landink:#4d3a00;--grad:light-dark(#b5127b,#f277bd);--ball:light-dark(#e8590c,#ff8a47);
+  --sea:light-dark(#0b5f94,#7cc1e6);--deep:#0b4a75}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1320px;margin:auto;padding:0 max(16px,3vw)}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.12;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:22px;line-height:1.3;margin:0 0 14px;letter-spacing:-.01em}
+p{margin:0}
+header.wrap{padding-top:22px;padding-bottom:16px;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;justify-content:space-between}
+header p{color:var(--ink2);max-width:36em}
+button,input,summary{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--sea)}
+button[aria-pressed=true]{background:var(--wash);border-color:var(--sea);font-weight:700}
+button.go{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:700;min-width:11em}
+button.go:hover{background:#0b5f94}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+code{font:14px/1.5 Consolas,"D2Coding",monospace}
+.num{font-variant-numeric:tabular-nums}
+
+/* 해도 테두리 */
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:26px;align-items:start}
+.stage{position:relative;border:1.5px solid var(--ink);outline:6px solid var(--bg);box-shadow:0 0 0 7.5px var(--ink);margin:8px;height:clamp(340px,58vh,600px);overflow:hidden;background:var(--bg)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl{touch-action:pan-y;cursor:grab}
+#gl:active{cursor:grabbing}
+#ov{pointer-events:none}
+.view{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:end}
+.view button{padding:4px 12px;font-size:14px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+#nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+[hidden]{display:none!important}
+.hint{font-size:14px;color:var(--ink2);margin:14px 8px 0}
+
+.run{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:0;padding:0;border-bottom:1.5px solid var(--line)}
+.steps li{padding:0 8px 8px 0;margin-bottom:-1.5px;border-bottom:4px solid transparent;color:var(--ink2)}
+.steps b{display:block}
+.steps code{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps li.on{color:var(--ink);border-color:var(--ball)}
+#say{margin:14px 0 0;min-height:4.8em}
+
+/* 순전파는 위 줄에서 오른쪽으로, 역전파는 아래 줄에서 왼쪽으로 */
+.chain{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(46px,.8fr) minmax(0,1fr) minmax(46px,.8fr) minmax(0,1fr) minmax(46px,.8fr) minmax(0,1fr);align-items:center;text-align:center;margin-top:12px}
+.node{border:1.5px solid var(--ink);border-radius:6px;padding:6px 2px;background:var(--bg)}
+.node small,.lk small{display:block;font-size:13px;line-height:1.3;color:var(--ink2)}
+.node b{font-size:17px;line-height:1.3}
+.node.end{background:var(--wash)}
+.fw{height:2px;background:var(--sea);position:relative;margin:0 3px}
+.fw::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left-color:var(--sea);border-right:0}
+.bk{height:2px;background:var(--grad);position:relative;margin:0 3px}
+.bk::after{content:"";position:absolute;left:-1px;top:-5px;border:6px solid transparent;border-right-color:var(--grad);border-left:0}
+.lk{padding-top:14px}
+.lk b{color:var(--grad);font-size:17px;line-height:1.3}
+.off .fw,.off .bk{opacity:.25}
+.chain.fwoff .node:not(.keep) b,.chain.bkoff .lk b{opacity:.35}
+.chain.bkoff .bk{opacity:.25}
+.mul{margin-top:10px;text-align:center}
+.mul b{color:var(--grad)}
+
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);font-weight:400;vertical-align:bottom}
+th{color:var(--ink2);font-size:14px;line-height:1.35}
+th:first-child,td:first-child{text-align:left}
+td.g{color:var(--grad);font-weight:700}
+td.new{font-weight:700}
+#params{margin-top:14px}
+.x{overflow-x:auto}
+
+.tune{border-top:1.5px solid var(--ink);margin-top:30px;padding-top:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.sl{display:grid;grid-template-columns:9em minmax(0,1fr) 3.6em;gap:12px;align-items:center;min-height:44px}
+.sl output{font-weight:700;text-align:right}
+input[type=range]{width:100%;accent-color:var(--deep);height:28px}
+#chart{display:block;width:100%;height:210px;overflow:visible}
+.tipbox{position:relative}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:4px;padding:4px 10px;font-size:14px;line-height:1.4;white-space:nowrap;transform:translate(-50%,-125%)}
+#tip b{font-size:16px}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{padding:11px 0;cursor:pointer;min-height:44px}
+details>div{padding:0 0 16px 18px;max-width:40em}
+details button{margin-top:10px}
+
+.sheet{background:var(--deep);color:#fff;margin-top:44px;padding:34px 0 38px}
+.sheet .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:30px 40px;align-items:start}
+.photo{position:relative;width:180px}
+.photo img{display:block;width:100%;border-radius:4px}
+.photo svg{position:absolute;inset:0;width:100%;height:100%}
+.sheet dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}
+.sheet dt{font-weight:700}
+.sheet dd{margin:0;color:#dcecf5}
+.sheet p{color:#dcecf5;max-width:38em}
+.sheet p+p{margin-top:10px}
+footer{font-size:14px;color:var(--ink2);padding-top:18px!important;padding-bottom:28px!important}
+@media(max-width:940px){main,.tune{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(320px,52vh,520px)}.sheet .wrap{grid-template-columns:auto minmax(0,1fr)}.sheet .wrap>:last-child{grid-column:1/-1}#say{min-height:0}}
+@media(max-width:520px){.stage{height:350px}.steps code{letter-spacing:-.05em}.lk small{white-space:nowrap;margin:0 -10px}.sheet .wrap{grid-template-columns:minmax(0,1fr)}.sl{grid-template-columns:7.4em minmax(0,1fr) 3.2em;gap:8px}.node b,.lk b{font-size:15px}button.go{flex:1 1 100%}.chain{grid-template-columns:minmax(0,1.15fr) minmax(38px,.7fr) minmax(0,1fr) minmax(38px,.7fr) minmax(0,1fr) minmax(38px,.7fr) minmax(0,1fr)}.view button{padding:4px 9px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>손실 지형을 내려가는 공</h1>
+  <p>뉴런 하나가 사진 C를 보고 목표 1에 다가가는 과정입니다. 공의 자리는 지금의 가중치와 편향, 높이는 손실입니다.</p>
+</header>
+
+<main class="wrap">
+  <section aria-label="3D 손실 지형">
+    <div class="stage" id="stage">
+      <canvas id="gl" tabindex="0" role="img" aria-label="3D 손실 지형. 좌우로 끌거나 화살표 키로 돌립니다. 현재 계산값은 옆의 표에 있습니다."></canvas>
+      <canvas id="ov" aria-hidden="true"></canvas>
+      <div class="view">
+        <button data-view="main">비스듬히</button><button data-view="side">옆에서</button><button data-view="top">위에서</button>
+        <button data-zoom="0.87" aria-label="가까이">+</button><button data-zoom="1.15" aria-label="멀리">−</button>
+      </div>
+      <p id="nogl" hidden>이 브라우저에서는 3D 화면을 그릴 수 없습니다. 계산표와 손실 그래프는 그대로 쓸 수 있습니다.</p>
+    </div>
+    <p class="hint">끌면 지형이 돌아가고, 지형을 누르면 그 자리에서 공이 새로 출발합니다.</p>
+  </section>
+
+  <section aria-label="한 번 갱신하는 계산">
+    <ol class="steps" id="steps">
+      <li><b>순전파</b><code>z = w @ x + b</code></li>
+      <li><b>역전파</b><code>loss.backward()</code></li>
+      <li><b>갱신</b><code>optimizer.step()</code></li>
+    </ol>
+    <div class="run">
+      <button class="go" id="next">역전파 실행</button>
+      <button id="auto" aria-pressed="false">자동 재생</button>
+      <button id="reset">처음으로</button>
+    </div>
+    <p id="say" aria-live="polite"></p>
+
+    <div class="chain num" id="chain">
+      <div class="node keep"><small>첫 가중치</small><b id="n-w"></b></div><div class="fw"></div>
+      <div class="node"><small>합</small><b id="n-z"></b></div><div class="fw"></div>
+      <div class="node"><small>출력</small><b id="n-h"></b></div><div class="fw"></div>
+      <div class="node end"><small>손실</small><b id="n-l"></b></div>
+      <span></span><div class="lk"><div class="bk"></div><b id="r-x"></b><small>첫 입력</small></div>
+      <span></span><div class="lk"><div class="bk"></div><b id="r-r"></b><small>ReLU</small></div>
+      <span></span><div class="lk"><div class="bk"></div><b id="r-l"></b><small>제곱오차</small></div>
+      <span></span>
+    </div>
+    <p class="mul num" id="mul"></p>
+
+    <table id="params" class="num">
+      <thead><tr><th></th><th>현재 값</th><th>기울기</th><th>움직일 거리</th><th>갱신 뒤</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<div class="wrap"><div class="tune">
+  <section aria-labelledby="h-tune">
+    <h2 id="h-tune">조건을 바꿔 다시 출발하기</h2>
+    <div class="presets" id="presets"></div>
+    <label class="sl"><span>학습률</span><input id="lr" type="range" min="0.01" max="0.8" step="0.01"><output class="num" id="lr-o"></output></label>
+    <label class="sl"><span>시작 첫 가중치</span><input id="w0" type="range" min="-0.2" max="2.2" step="0.05"><output class="num" id="w0-o"></output></label>
+    <label class="sl"><span>시작 편향</span><input id="b0" type="range" min="-1" max="1.4" step="0.05"><output class="num" id="b0-o"></output></label>
+    <div class="presets" style="margin:14px 0 6px;align-items:center" id="axes"><span>바닥의 두 축</span>
+      <button data-ax="b" aria-pressed="true">첫 가중치와 편향</button><button data-ax="w" aria-pressed="false">첫 가중치와 둘째 가중치</button></div>
+    <p style="font-size:14px;color:var(--ink2)">움직이는 값은 셋인데 바닥에는 축을 둘만 그릴 수 있습니다. 축에 없는 값이 바뀌면 지형 자체가 조금 움직입니다.</p>
+  </section>
+  <section aria-labelledby="h-loss">
+    <h2 id="h-loss">갱신할 때마다 달라지는 손실</h2>
+    <div class="tipbox"><svg id="chart" role="img" aria-label="갱신 횟수에 따른 손실"></svg><div id="tip" class="num" hidden></div></div>
+    <details><summary>숫자로 보기</summary><div class="x" style="padding-left:0;max-width:none"><table class="num" id="log">
+      <thead><tr><th>갱신</th><th>첫 가중치</th><th>둘째 가중치</th><th>편향</th><th>합</th><th>손실</th></tr></thead><tbody></tbody></table></div></details>
+  </section>
+  <section aria-labelledby="h-try" style="grid-column:1/-1">
+    <h2 id="h-try">먼저 예상하고 실행해 보기</h2>
+    <details><summary>한 걸음 만에 골짜기 바닥에 닿는 학습률은 얼마일까요?</summary><div><p>약 0.33입니다. 합이 양수인 동안에는 한 번 갱신할 때마다 목표와의 차이가 (1 − 3.04 × 학습률)배가 됩니다. 3.04는 2 × (0.6² + 0.4² + 1²)입니다. 이 값이 0이 되는 학습률이 1 ÷ 3.04이고, 그보다 크면 골짜기를 지나칩니다.</p><button data-set="0,1,.33">학습률 0.33으로 출발</button></div></details>
+    <details><summary>학습률이 0.7이면 왜 두 번 만에 멈출까요?</summary><div><p>첫 걸음에 골짜기를 지나쳐 손실이 0.64에서 0.8143으로 커집니다. 기울기도 커져서 다음 걸음은 더 멀리 되돌아가고, 합이 −0.018이 되어 평평한 땅에 떨어집니다. 거기서는 ReLU의 기울기가 0이라 더 움직이지 못합니다.</p><button data-set="0,1,.7">학습률 0.7로 출발</button></div></details>
+    <details><summary>시작 편향이 −0.3일 때 학습률을 키우면 평지를 벗어날 수 있을까요?</summary><div><p>벗어날 수 없습니다. 기울기가 0이면 어떤 학습률을 곱해도 움직일 거리가 0입니다. 첫 가중치가 1일 때는 시작 편향이 −0.2보다 커야 합이 양수가 되어 비탈에서 출발합니다.</p><button data-set="-.3,1,.8">편향 −0.3, 학습률 0.8로 출발</button></div></details>
+  </section>
+</div></div>
+
+<div class="sheet"><div class="wrap">
+  <figure class="photo" style="margin:0"><img id="photo" alt="노란 원 두 개를 표시한 몰라 사진 C" width="240" height="320"><svg viewBox="0 0 240 320" fill="none" stroke="#ffe600" stroke-width="4" aria-hidden="true"><circle cx="120" cy="160" r="9"/><circle cx="30" cy="160" r="9"/></svg></figure>
+  <section><h2>두 입력은 사진 C에서 읽었습니다</h2>
+    <dl class="num"><dt>첫 입력 0.6</dt><dd>몸통, 160행 120열. 밝기 147 ÷ 255를 반올림</dd><dt>둘째 입력 0.4</dt><dd>배경, 160행 30열. 밝기 112 ÷ 255를 반올림</dd><dt>목표 1</dt><dd>출력이 1에 가까울수록 손실이 작아집니다.</dd><dt>둘째 가중치</dt><dd>항상 −1에서 출발하고 함께 갱신됩니다.</dd></dl></section>
+  <section><h2>이 그림으로 알 수 있는 범위</h2>
+    <p>뉴런 하나와 사진 한 장으로 계산한 실제 손실입니다. 공은 물리 법칙대로 구르지 않고, 기울기와 학습률이 정한 거리만큼 한 걸음씩 옮겨 갑니다.</p>
+    <p>4장의 어종 분류기는 가중치와 편향이 7,538개라서 지형 전체를 그릴 수 없습니다. 한 번 갱신하는 원리는 같습니다.</p></section>
+</div></div>
+<footer class="wrap">사진: Md Hasanul Ferdaus 외, SmallFishBD v1, CC BY 4.0, IMG20240821131230.jpg에 노란 원을 더했습니다. 계산: 부경대학교 2026 인공지능 부트캠프 4일차 교재 2~3장의 조건입니다.</footer>
+
+<script>
+{
+/* ───────── 1. 계산: 교재와 같은 뉴런 하나 ───────── */
+const X=[0.6,0.4], T=1;                       // 사진 C의 두 입력과 목표
+const calc=([w1,w2,b])=>{
+  let z=X[0]*w1+X[1]*w2+b; if(Math.abs(z)<1e-12) z=0;
+  const h=Math.max(0,z), loss=(h-T)**2;       // ReLU, 제곱오차
+  const dl=2*(h-T), dr=z>0?1:0;               // 구간별 변화율
+  return {z,h,loss,dl,dr,g:[dl*dr*X[0],dl*dr*X[1],dl*dr]};
+};
+const stepOf=(p,lr)=>{const {g}=calc(p);return p.map((v,i)=>v-lr*g[i])};
+const fmt=(v,d=4)=>{const s=String(+v.toFixed(d));return (s==='-0'?'0':s).replace('-','−')};
+
+/* ───────── 2. 상태 ───────── */
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const PRESETS=[['교재 계산 그대로',0,1,.1],['평지에서 출발',-.3,1,.1],['보폭을 너무 크게',0,1,.7]];
+let start=[1,-1,0], lr=.1, axis='b';
+let p,old,phase,hist,auto=0,timer=0;          // phase: 0 순전파 끝 · 1 역전파 끝 · 2 갱신 끝
+let shown, hop=0, grow=0, anim=null;          // 화면에 보이는 공의 위치, 뛰는 높이, 화살표 길이
+
+const restart=()=>{stopAuto();anim=null;p=[...start];old=null;shown=[...p];hop=0;grow=0;phase=0;hist=[{p:[...p],...calc(p)}];render()};
+const animate=(ms,f,done)=>{
+  if(still.matches||document.hidden){f(1);anim=null;done?.();dirty();return}
+  const t0=performance.now();
+  anim=now=>{const t=Math.min(1,(now-t0)/ms);f(t);if(t===1){anim=null;done?.()}};dirty();
+};
+const finishAnim=()=>{if(anim){const a=anim;a(Infinity);anim=null}};
+const next=()=>{
+  finishAnim();
+  if(phase===0){phase=1;grow=0;animate(450,t=>grow=t*(2-t))}
+  else if(phase===1){
+    old=[...p];p=stepOf(p,lr);phase=2;
+    const from=old,to=p,far=Math.hypot(to[0]-from[0],to[2]-from[2]);
+    animate(300+Math.min(600,far*600),t=>{const e=t*t*(3-2*t);shown=from.map((v,i)=>v+(to[i]-v)*e);hop=Math.sin(Math.PI*e)*far*.22;grow=1-t});
+  }else{phase=0;grow=0;old=null;shown=[...p];hist.push({p:[...p],...calc(p)})}
+  render();
+};
+const stopAuto=()=>{auto=0;clearTimeout(timer);$('auto').textContent='자동 재생';$('auto').setAttribute('aria-pressed','false')};
+const tick=()=>{
+  if(!auto) return;
+  const c=calc(p);
+  if(phase===0&&(c.loss<.0005||(c.g[2]===0&&hist.length>2)||hist.length>25)){stopAuto();return}
+  next(); timer=setTimeout(tick,(hist.length<3?[500,1300,1500]:[250,550,900])[phase]);
+};
+
+/* ───────── 3. 글과 표 ───────── */
+const story=()=>{
+  const c=calc(phase===2?old:p);
+  if(phase===0){
+    if(c.z<=0) return `합이 0 이하(${fmt(c.z)})라 ReLU를 지난 출력은 0입니다. 공은 손실 1인 평평한 땅에 있습니다.`;
+    if(c.loss<.0005) return `출력(${fmt(c.h)})이 목표 1과 거의 같습니다. 공이 골짜기 바닥에 닿았습니다. 손실은 ${fmt(c.loss)}입니다.`;
+    return `합이 양수(${fmt(c.z)})라 ReLU를 그대로 지납니다. 목표 1과의 차이를 제곱하면 손실 ${fmt(c.loss)}, 이 값이 공의 높이입니다.`;
+  }
+  if(phase===1){
+    if(c.dr===0) return '합이 0 이하라 ReLU의 변화율이 0입니다. 여기에 무엇을 곱해도 0이므로 세 기울기가 모두 0이고, 갈 방향을 알 수 없습니다.';
+    return `손실에서 거꾸로 세 변화율을 곱해 기울기를 구했습니다. 가중치는 아직 그대로라 공도 제자리입니다. 화살표 끝이 다음에 옮겨 갈 자리입니다.`;
+  }
+  const n=calc(p), d=n.loss-c.loss, cross=(c.z-T)*(n.z-T)<0&&n.loss>.0005;
+  if(c.dr===0) return '움직일 거리가 0이라 공이 제자리에 남았습니다. 손실은 크지만 학습은 멈춘 상태입니다.';
+  let s=`첫 가중치는 ${fmt(old[0])} → ${fmt(p[0])}, 손실은 ${fmt(c.loss)} → ${fmt(n.loss)}. ${d<0?'손실이 줄었습니다':'손실이 오히려 커졌습니다'}.`;
+  if(n.z<=0) s+=' 골짜기를 넘어 평평한 땅까지 튕겨 나갔습니다.'; else if(cross) s+=' 보폭이 커서 골짜기를 지나쳐 반대편 비탈에 섰습니다.';
+  return s;
+};
+const render=()=>{
+  const at=phase===2?old:p, c=calc(at);
+  [...$('steps').children].forEach((li,i)=>{li.className=i===phase?'on':'';i===phase?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current')});
+  $('next').textContent=['역전파 실행','갱신 실행','순전파 다시 실행'][phase];
+  $('say').textContent=story();
+  $('chain').className='chain num'+(phase===0?' bkoff':'')+(phase===2?' fwoff':'');
+  $('n-w').textContent=fmt(p[0]);
+  $('n-z').textContent=fmt(c.z);$('n-h').textContent=fmt(c.h);$('n-l').textContent=fmt(c.loss);
+  $('r-x').textContent=phase?fmt(X[0]):'?';$('r-r').textContent=phase?c.dr:'?';$('r-l').textContent=phase?fmt(c.dl):'?';
+  $('mul').innerHTML=phase?`첫 기울기 = ${fmt(c.dl)} × ${c.dr} × ${fmt(X[0])} = <b>${fmt(c.g[0])}</b>`:'첫 기울기는 역전파를 실행하면 나옵니다.';
+  $('params').tBodies[0].innerHTML=['첫 가중치','둘째 가중치','편향'].map((n,i)=>`<tr><td>${n}</td><td>${fmt(at[i])}</td><td class="g">${phase?fmt(c.g[i]):'?'}</td><td>${phase?fmt(-lr*c.g[i]):'?'}</td><td class="new">${phase===2?fmt(p[i]):'?'}</td></tr>`).join('');
+  $('log').tBodies[0].innerHTML=hist.map((r,i)=>`<tr><td>${i}번</td><td>${fmt(r.p[0])}</td><td>${fmt(r.p[1])}</td><td>${fmt(r.p[2])}</td><td>${fmt(r.z)}</td><td>${fmt(r.loss)}</td></tr>`).join('');
+  for(const [id,v] of [['lr',lr],['w0',start[0]],['b0',start[2]]]){$(id).value=v;$(id+'-o').textContent=fmt(v,2)}
+  [...$('presets').children].forEach((b,i)=>{const q=PRESETS[i];b.setAttribute('aria-pressed',String(Math.abs(start[2]-q[1])<1e-9&&Math.abs(start[0]-q[2])<1e-9&&start[1]===-1&&lr===q[3]))});
+  chart(); dirty();
+};
+
+/* ───────── 4. 손실 그래프 ───────── */
+let pts=[];
+const chart=()=>{
+  const el=$('chart'),W=el.clientWidth||400,H=210,l=40,r=52,t=14,b=34;
+  const top=Math.max(1,...hist.map(d=>d.loss)),n=Math.max(8,hist.length-1);
+  const x=i=>l+(W-l-r)*i/n, y=v=>t+(H-t-b)*(1-v/top);
+  pts=hist.map((d,i)=>[x(i),y(d.loss)]);
+  const every=n>16?4:n>8?2:1, last=pts.at(-1);
+  const tx=(a,b,s,an='middle',f='var(--ink2)',w=400)=>`<text x="${a}" y="${b}" text-anchor="${an}" fill="${f}" font-size="14" font-weight="${w}">${s}</text>`;
+  el.innerHTML=[0,.5,1,1.5].filter(v=>v<=top+.01).map(v=>`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+tx(l-8,y(v)+5,v,'end')).join('')
+   +Array.from({length:n+1},(_,i)=>i%every?'':tx(x(i),H-b+20,i)).join('')+tx(W-r+10,H-b+20,'갱신','start')
+   +`<polyline points="${pts.map(q=>q.join()).join(' ')}" fill="none" stroke="var(--sea)" stroke-width="2" stroke-linejoin="round"/>`
+   +pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="var(--sea)" stroke="var(--bg)" stroke-width="2"/>`).join('')
+   +tx(last[0]+10,last[1]-8,fmt(hist.at(-1).loss),'start','var(--ink)',700);
+};
+const tip=e=>{
+  const box=$('chart').getBoundingClientRect(),mx=e.clientX-box.left;
+  let k=0;pts.forEach((q,i)=>{if(Math.abs(q[0]-mx)<Math.abs(pts[k][0]-mx))k=i});
+  const d=hist[k];$('tip').innerHTML=`<b>${fmt(d.loss)}</b> ${k}번 갱신 뒤`;
+  $('tip').style.left=Math.max(60,Math.min(box.width-60,pts[k][0]))+'px';$('tip').style.top=pts[k][1]+'px';$('tip').hidden=false;
+};
+$('chart').onpointermove=tip;$('chart').onpointerdown=tip;$('chart').onpointerleave=()=>$('tip').hidden=true;
+
+/* ───────── 5. 3D 지형 ───────── */
+const R=1.2, VS=.72, BASE=-.14;               // 바닥 반너비, 손실 1의 높이, 옆면 바닥
+const AX={b:{c:[1,.2],k:[X[0],1],i:[0,2],names:['첫 가중치','편향'],yaw:1.2,side:1.03,flat:[.42,-.55],low:[2.0,.2]},
+          w:{c:[1,-1],k:X,i:[0,1],names:['첫 가중치','둘째 가중치'],yaw:.86,side:.588,flat:[.4,-1.75],low:[2.0,-.5]}};
+const cam={yaw:1.2,pitch:.5,dist:4.75};
+const rest=q=>axis==='b'?X[1]*q[1]:q[2];      // 축에 없는 값이 합에 더하는 몫
+const lossAt=(u,v,q=shown)=>{const k=AX[axis].k,z=k[0]*u+k[1]*v+rest(q);return (Math.max(0,z)-T)**2};
+const cv=$('gl'), ov=$('ov'), g2=ov.getContext('2d');
+const gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});
+let need=true; const dirty=()=>{need=true};
+let vp=null, eye=[0,0,0], W=1, H=1, D=1;
+
+const VERT=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 a;      // 바닥 좌표 두 개, 옆면이면 1
+uniform mat4 vp; uniform vec2 c,k; uniform float r,vs,base; out vec2 q; out float side; out float hy;
+void main(){ q=c+a.xy; float z=dot(k,q)+r; float l=(max(z,0.)-1.); l*=l;
+  hy=a.z>.5?base:l*vs; side=0.; gl_Position=vp*vec4(a.x,hy,-a.y,1.); }`;
+const FRAG=`#version 300 es
+precision highp float;
+in vec2 q; in float hy; out vec4 o;
+uniform vec2 k,ball,a0,a1; uniform float r,wall,grow,shade; uniform vec2 h[32]; uniform int n;
+uniform vec3 magenta;
+float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;float t=clamp(dot(p-a,d)/max(dot(d,d),1e-9),0.,1.);return length(p-a-d*t);}
+void main(){
+  float z=dot(k,q)+r, e=max(z,0.)-1., l=e*e;
+  vec3 deep=vec3(.043,.29,.459), mid=vec3(.18,.56,.76), pale=vec3(.70,.875,.945), white=vec3(.90,.96,.98), land=vec3(.949,.847,.549);
+  vec3 col=l<.16?mix(deep,mid,l/.16):l<1.?mix(mid,pale,(l-.16)/.84):mix(pale,white,min(1.,(l-1.)/.8));
+  float gz=length(k), isL=smoothstep(.006,-.006,z/gz);
+  col=mix(col,land,isL);
+  if(wall>.5){ o=vec4(mix(col,vec3(.07,.19,.25),.30),1.); return; }
+  // 빛: 왼쪽 위에서 비춥니다
+  vec2 s=(z>0.?2.*e:0.)*k*${VS};
+  vec3 N=normalize(vec3(-s.x,1.,s.y)); float lit=dot(N,normalize(vec3(-.35,1.,.45)));
+  col*=.80+.26*lit;
+  // 손실 0.1 간격 등고선, 0.5마다 굵게
+  if(z>0.){ float f=l*10., w=max(fwidth(f),1e-4), d=abs(fract(f-.5)-.5)/w; float big=abs(fract(f/5.-.5)-.5)*5./w;
+    col=mix(col,vec3(.03,.16,.25),.42*(1.-smoothstep(.4,1.3,d))*smoothstep(1.,.35,w));
+    col=mix(col,vec3(.03,.16,.25),.55*(1.-smoothstep(.9,1.9,big))); }
+  float px=fwidth(q.x)+fwidth(q.y);
+  // 골짜기 바닥(손실 0)을 잇는 점선
+  float v=abs(z-1.)/gz, along=dot(q,vec2(-k.y,k.x))/gz;
+  col=mix(col,vec3(1.),(1.-smoothstep(.006,.006+px,v))*step(.45,fract(along*9.)));
+  // 지나온 자리
+  float dl=9.,dp=9.; for(int i=0;i<n;i++){ dp=min(dp,length(q-h[i])); if(i>0) dl=min(dl,seg(q,h[i-1],h[i])); }
+  vec3 ink=vec3(.05,.13,.18);
+  col=mix(col,ink,.9*(1.-smoothstep(.007,.007+px,dl)));
+  col=mix(col,vec3(1.),1.-smoothstep(.030,.030+px,dp)); col=mix(col,ink,1.-smoothstep(.020,.020+px,dp));
+  // 공 그림자
+  col*=1.-.45*(1.-smoothstep(.02,.115,length(q-ball-vec2(.03,.03))))*shade;
+  // 다음 걸음: 화살표와 도착 자리
+  float len=length(a1-a0); if(grow>.01&&len>.002){ vec2 dir=(a1-a0)/len, tipp=a0+dir*len*grow; float hd=min(.10,len*.55);
+    float d=seg(q,a0,tipp-dir*hd*.8)-.014; vec2 m=q-tipp; float y=-dot(m,dir), x=abs(dot(m,vec2(-dir.y,dir.x)));
+    float tr=max(x-y*.5,y-hd); d=min(d,tr);
+    col=mix(col,vec3(1.),1.-smoothstep(.012,.012+px,d)); col=mix(col,magenta,1.-smoothstep(0.,px,d));
+    float ring=abs(length(q-a1)-.062)-.007; col=mix(col,magenta,(1.-smoothstep(0.,px,ring))*grow); }
+  o=vec4(col,1.);
+}`;
+const BV=`#version 300 es
+precision highp float; layout(location=0) in vec3 a; uniform mat4 vp; uniform vec3 at; uniform float s; out vec3 nn;
+void main(){nn=a;gl_Position=vp*vec4(at+a*s,1.);}`;
+const BF=`#version 300 es
+precision highp float; in vec3 nn; out vec4 o; uniform vec4 tint; uniform vec3 toEye;
+void main(){vec3 N=normalize(nn);float d=max(dot(N,normalize(vec3(-.35,1.,.45))),0.);float sp=pow(max(dot(N,normalize(normalize(vec3(-.35,1.,.45))+toEye)),0.),40.);
+ float rim=dot(N,toEye); vec3 c=tint.rgb*(.55+.55*d)+vec3(.7)*sp; c=mix(vec3(1.),c,smoothstep(.12,.34,rim)); o=vec4(c*tint.a,tint.a);}`;
+
+let P,B,mesh={},U;
+const prog=(v,f)=>{const pr=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(pr,sh)}gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));return pr};
+const buf=(verts,idx)=>{const a=gl.createVertexArray();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);return {a,n:idx.length}};
+const setup=()=>{
+  P=prog(VERT,FRAG);B=prog(BV,BF);
+  const N=180,v=[],ix=[];
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)v.push(-R+2*R*i/N,-R+2*R*j/N,0);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;ix.push(a,a+1,a+N+1,a+1,a+N+2,a+N+1)}
+  mesh.top=buf(v,ix);
+  const s=[],si=[];
+  for(const f of [t=>[t,-R],t=>[t,R],t=>[-R,t],t=>[R,t]]){const o=s.length/3;
+    for(let i=0;i<=N;i++){const q=f(-R+2*R*i/N);s.push(...q,0,...q,1)}
+    for(let i=0;i<N;i++){const a=o+i*2;si.push(a,a+1,a+2,a+1,a+3,a+2)}}
+  mesh.wall=buf(s,si);
+  const b=[],bi=[],m=28,n=18;
+  for(let j=0;j<=n;j++)for(let i=0;i<=m;i++){const t=Math.PI*j/n,f=2*Math.PI*i/m;b.push(Math.sin(t)*Math.cos(f),Math.cos(t),Math.sin(t)*Math.sin(f))}
+  for(let j=0;j<n;j++)for(let i=0;i<m;i++){const a=j*(m+1)+i;bi.push(a,a+1,a+m+1,a+1,a+m+2,a+m+1)}
+  mesh.ball=buf(b,bi);
+  U=(pr=>n=>gl.getUniformLocation(pr,n));
+};
+const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
+const camera=()=>{
+  const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),f=[Math.sin(cam.yaw)*cp,sp,Math.cos(cam.yaw)*cp];
+  const fit=Math.max(1,1.18/(W/H)), d=cam.dist*fit, at=[0,.13,0]; eye=f.map((v,i)=>v*d+at[i]);
+  const rt=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)], up=[-Math.sin(cam.yaw)*sp,cp,-Math.cos(cam.yaw)*sp];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const V=[rt[0],up[0],f[0],0,rt[1],up[1],f[1],0,rt[2],up[2],f[2],0,-dot(rt,eye),-dot(up,eye),-dot(f,eye),1];
+  const s=1/Math.tan(.33),n=.1,z=30; vp=mul([s/(W/H),0,0,0,0,s,0,0,0,0,(z+n)/(n-z),-1,0,0,2*z*n/(n-z),0],V);
+};
+const proj=([x,y,z])=>{const w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];return [(1+(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w)*W/2,(1-(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/w)*H/2]};
+const world=(u,v,lift=0)=>{const c=AX[axis].c;return [u-c[0],lossAt(u,v)*VS+lift,-(v-c[1])]};
+const seen=w=>{const c=AX[axis].c;for(let i=1;i<60;i++){const t=i/60*.6,q=w.map((a,j)=>a+(eye[j]-a)*t);if(Math.abs(q[0])>R||Math.abs(q[2])>R)return true;if(lossAt(q[0]+c[0],c[1]-q[2])*VS>q[1]+.012)return false}return true};
+const ballPos=()=>{
+  const [i,j]=AX[axis].i,u=shown[i],v=shown[j],k=AX[axis].k,z=k[0]*u+k[1]*v+rest(shown),e=z>0?2*(z-T)*VS:0;
+  const w=world(u,v,hop),n=[-e*k[0],1,e*k[1]],m=Math.hypot(...n),r=.075;return {w,at:w.map((a,q)=>a+n[q]/m*r),r,u,v};
+};
+const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+const rgb=s=>{g2.fillStyle=s;const h=g2.fillStyle;if(h[0]==='#')return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);return h.match(/[\d.]+/g).slice(0,3).map(v=>v/255)};
+let C={};
+const colors=()=>{C={ink:css('--ink'),ink2:css('--ink2'),bg:css('--bg'),ball:css('--ball'),grad:css('--grad')};C.b3=rgb(C.ball);C.g3=rgb('#b5127b');dirty()};
+
+const draw=()=>{
+  camera(); const A=AX[axis], b=ballPos();
+  if(P){
+    gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(P);const u=n=>gl.getUniformLocation(P,n);
+    gl.uniformMatrix4fv(u('vp'),false,vp);gl.uniform2fv(u('c'),A.c);gl.uniform2fv(u('k'),A.k);gl.uniform1f(u('r'),rest(shown));gl.uniform1f(u('vs'),VS);gl.uniform1f(u('base'),BASE);
+    gl.uniform2f(u('ball'),b.u,b.v);gl.uniform1f(u('shade'),1/(1+hop*6));gl.uniform3fv(u('magenta'),C.g3);
+    const trail=hist.map(d=>d.p);if(phase===2)trail.push(shown);const tr=trail.slice(-32),hv=new Float32Array(64);tr.forEach((q,i)=>{hv[i*2]=q[A.i[0]];hv[i*2+1]=q[A.i[1]]});
+    gl.uniform2fv(u('h'),hv);gl.uniform1i(u('n'),tr.length);
+    const from=phase===2?old:p,to=phase===2?p:stepOf(p,lr);
+    gl.uniform2f(u('a0'),from[A.i[0]],from[A.i[1]]);gl.uniform2f(u('a1'),to[A.i[0]],to[A.i[1]]);gl.uniform1f(u('grow'),phase===1?grow:0);
+    gl.uniform1f(u('wall'),1);gl.bindVertexArray(mesh.wall.a);gl.drawElements(gl.TRIANGLES,mesh.wall.n,gl.UNSIGNED_INT,0);
+    gl.uniform1f(u('wall'),0);gl.bindVertexArray(mesh.top.a);gl.drawElements(gl.TRIANGLES,mesh.top.n,gl.UNSIGNED_INT,0);
+    gl.useProgram(B);const v=n=>gl.getUniformLocation(B,n);const te=eye.map((a,i)=>a-b.at[i]),tl=Math.hypot(...te);
+    gl.uniformMatrix4fv(v('vp'),false,vp);gl.uniform3fv(v('at'),b.at);gl.uniform1f(v('s'),b.r);gl.uniform3fv(v('toEye'),te.map(a=>a/tl));gl.bindVertexArray(mesh.ball.a);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+    gl.disable(gl.DEPTH_TEST);gl.uniform4f(v('tint'),...C.b3,.35);gl.drawElements(gl.TRIANGLES,mesh.ball.n,gl.UNSIGNED_INT,0);
+    gl.enable(gl.DEPTH_TEST);gl.uniform4f(v('tint'),...C.b3,1);gl.drawElements(gl.TRIANGLES,mesh.ball.n,gl.UNSIGNED_INT,0);
+    gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+  }
+  overlay(b);
+};
+const overlay=b=>{
+  const A=AX[axis],F='"Malgun Gothic","Apple SD Gothic Neo",sans-serif'; g2.setTransform(D,0,0,D,0,0);g2.clearRect(0,0,W,H);
+  if(!P) return;
+  const small=W<560, T1=small?13:14;
+  const say=(s,x,y,{al='center',col=C.ink,w=400,sz=T1,halo=C.bg}={})=>{g2.font=`${w} ${sz}px ${F}`;g2.textAlign=al;g2.textBaseline='middle';g2.lineJoin='round';if(halo){g2.strokeStyle=halo;g2.lineWidth=4;g2.strokeText(s,x,y)}g2.fillStyle=col;g2.fillText(s,x,y)};
+  // 바닥 두 축: 보는 쪽에 가까운 모서리에 눈금
+  const sx=Math.sin(cam.yaw)>=0?1:-1, sz=Math.cos(cam.yaw)>=0?1:-1, mid=proj([0,BASE,0]);
+  const edge=(pt,name,lo)=>{
+    const out=t=>{const a=proj(pt(t,1)),q=proj(pt(t,1.12)),l=Math.hypot(q[0]-a[0],q[1]-a[1])||1;return [a,[(q[0]-a[0])/l,(q[1]-a[1])/l]]};
+    const e0=proj(pt(-R,1)),e1=proj(pt(R,1)); if(Math.hypot(e1[0]-e0[0],e1[1]-e0[1])<(small?100:165)) return;
+    for(let v=Math.ceil(lo*2)/2;v<=lo+2*R+1e-6;v+=.5){const [a,d]=out(v-lo-R);g2.strokeStyle=C.ink2;g2.lineWidth=1;g2.beginPath();g2.moveTo(...a);g2.lineTo(a[0]+d[0]*6,a[1]+d[1]*6);g2.stroke();say(fmt(v,1),a[0]+d[0]*19,a[1]+d[1]*17,{col:C.ink2})}
+    const [a,d]=out(0);g2.font=`700 ${T1}px ${F}`;const half=g2.measureText(name).width/2+4;say(name,Math.max(half,Math.min(W-half,a[0]+d[0]*(36+half))),Math.min(H-10,a[1]+d[1]*42),{w:700});
+  };
+  edge((t,o)=>[t,BASE,sz*R*o],A.names[0],A.c[0]-R);
+  edge((t,o)=>[sx*R*o,BASE,-t],A.names[1],A.c[1]-R);
+  // 세로축: 손실
+  if(cam.pitch<1.25){
+    const cs=[[sx*R,-sz*R],[-sx*R,sz*R]].map(q=>[q,proj([q[0],0,q[1]])]).sort((a,b)=>a[1][0]-b[1][0])[0][0];
+    const at=v=>proj([cs[0],v*VS,cs[1]]);g2.strokeStyle=C.ink2;g2.lineWidth=1;g2.beginPath();g2.moveTo(...at(0));g2.lineTo(...at(1.5));g2.stroke();
+    for(const v of [0,.5,1,1.5]){const a=at(v);g2.beginPath();g2.moveTo(...a);g2.lineTo(a[0]-6,a[1]);g2.stroke();say(String(v),a[0]-10,a[1],{al:'right',col:C.ink2})}
+    const a=at(1.5);say('손실',a[0],a[1]-16,{w:700});
+  }
+  const spot=(q,s,o)=>{const w=world(q[0],q[1],.01);if(seen(w)){const a=proj(w);s.forEach((t,i)=>say(t,a[0],a[1]+i*19,o))}};
+  if(A.k[0]*A.flat[0]+A.k[1]*A.flat[1]+rest(shown)<-.3) spot(A.flat,['평평한 땅','ReLU 기울기 0'],{col:'#4d3a00',halo:'#f2d88c',w:700});
+  const k=A.k,lv=(T-rest(shown)-k[0]*A.low[0])/k[1]; if(Math.abs(lv-A.c[1])<R-.05){const w=world(A.low[0],lv,.01);if(seen(w)){const q=proj(w);say('손실 0',q[0]-12,q[1],{al:'right',col:'#fff',halo:'#0b4a75',w:700})}}
+  // 공 이름표
+  const a=proj(b.at),txt='손실 '+fmt(lossAt(b.u,b.v)),sz1=small?15:17;g2.font=`700 ${sz1}px ${F}`;
+  const tw=g2.measureText(txt).width+18,th=sz1+13,bx=Math.max(6,Math.min(W-tw-6,a[0]-tw/2)),by=Math.max(small?62:58,a[1]-th-34);
+  g2.strokeStyle=C.ball;g2.lineWidth=2;g2.beginPath();g2.moveTo(a[0],a[1]-13);g2.lineTo(a[0],by+th);g2.stroke();
+  g2.fillStyle=C.bg;g2.beginPath();g2.roundRect(bx,by,tw,th,4);g2.fill();g2.stroke();say(txt,bx+tw/2,by+th/2+1,{w:700,sz:sz1,halo:null});
+};
+const size=()=>{const r=$('stage');W=r.clientWidth;H=r.clientHeight;D=Math.min(2,devicePixelRatio||1);for(const c of [cv,ov]){c.width=W*D;c.height=H*D}dirty()};
+const loop=now=>{if(anim||glide)need=true;if(anim)anim(now);if(glide)glide(now);if(need){need=false;draw()}requestAnimationFrame(loop)};
+
+/* ───────── 6. 조작 ───────── */
+let glide=null;
+const look=(yaw,pitch)=>{
+  const y0=cam.yaw,p0=cam.pitch,t0=performance.now();let dy=(yaw-y0)%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;
+  if(still.matches||document.hidden){cam.yaw=yaw;cam.pitch=pitch;dirty();return}
+  glide=now=>{const t=Math.min(1,(now-t0)/500),e=t*t*(3-2*t);cam.yaw=y0+dy*e;cam.pitch=p0+(pitch-p0)*e;if(t===1)glide=null};
+};
+const views={main:()=>look(AX[axis].yaw,.5),side:()=>look(AX[axis].side,.09),top:()=>look(0,1.54)};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>views[b.dataset.view]());
+document.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{cam.dist=Math.max(2.4,Math.min(7,cam.dist*b.dataset.zoom));dirty()});
+let drag=null;
+cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,yaw:cam.yaw,pitch:cam.pitch,far:0};cv.setPointerCapture(e.pointerId);glide=null};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.far=Math.max(drag.far,Math.hypot(dx,dy));if(drag.far<5)return;cam.yaw=drag.yaw-dx*.008;cam.pitch=Math.max(.06,Math.min(1.54,drag.pitch+dy*.006));dirty()};
+cv.onpointercancel=()=>drag=null;
+cv.onpointerup=e=>{const d=drag;drag=null;if(!d||d.far>=5)return;const r=cv.getBoundingClientRect();place(e.clientX-r.left,e.clientY-r.top)};
+const place=(mx,my)=>{                        // 누른 화면 위치에서 지형을 처음 만나는 곳 찾기
+  const A=AX[axis],cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),f=[Math.sin(cam.yaw)*cp,sp,Math.cos(cam.yaw)*cp],rt=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)],up=[-Math.sin(cam.yaw)*sp,cp,-Math.cos(cam.yaw)*sp],s=Math.tan(.33);
+  const nx=(mx/W*2-1)*s*W/H,ny=(1-my/H*2)*s,dir=[0,1,2].map(i=>-f[i]+rt[i]*nx+up[i]*ny);
+  for(let t=.5;t<14;t+=.004){const q=eye.map((a,i)=>a+dir[i]*t);if(Math.abs(q[0])>R||Math.abs(q[2])>R)continue;const u=q[0]+A.c[0],v=A.c[1]-q[2];
+    if(lossAt(u,v)*VS>=q[1]){const n=[1,-1,start[2]];n[A.i[0]]=+u.toFixed(2);n[A.i[1]]=+v.toFixed(2);start=n;restart();return}
+    if(q[1]<BASE)return}
+};
+cv.onkeydown=e=>{const m={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(!m)return;e.preventDefault();glide=null;cam.yaw+=m[0];cam.pitch=Math.max(.06,Math.min(1.54,cam.pitch+m[1]));dirty()};
+$('next').onclick=()=>{stopAuto();next()};
+$('auto').onclick=()=>{if(auto){stopAuto();return}if(phase===0&&(hist.length>2)&&(calc(p).loss<.0005||calc(p).g[2]===0))restart();auto=1;$('auto').textContent='멈춤';$('auto').setAttribute('aria-pressed','true');tick()};
+$('reset').onclick=restart;
+$('lr').oninput=e=>{lr=+e.target.value;render()};
+$('w0').oninput=e=>{start=[+e.target.value,-1,start[2]];restart()};
+$('b0').oninput=e=>{start=[start[0],-1,+e.target.value];restart()};
+const set=(b,w,l)=>{start=[w,-1,b];lr=l;restart()};
+$('presets').innerHTML=PRESETS.map(q=>`<button>${q[0]}</button>`).join('');
+[...$('presets').children].forEach((b,i)=>b.onclick=()=>set(...PRESETS[i].slice(1)));
+document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{set(...b.dataset.set.split(',').map(Number));$('stage').scrollIntoView({behavior:still.matches?'auto':'smooth',block:'center'})});
+$('axes').querySelectorAll('button').forEach(b=>b.onclick=()=>{axis=b.dataset.ax;$('axes').querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));views.main();dirty()});
+
+/* ───────── 7. 시작 ───────── */
+if(gl){try{setup()}catch(err){console.error(err);P=null}}
+if(!P) $('nogl').hidden=false;
+colors();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{colors();chart()});
+restart();size();new ResizeObserver(()=>{size();colors();chart()}).observe($('stage'));
+requestAnimationFrame(loop);
+}
+</script>
+<!-- 사진 C 원본 JPEG를 글자로 바꿔 넣었습니다. 파일 하나로 열리게 하려는 것이며 고칠 필요가 없습니다. -->
+<script>document.getElementById('photo').src='data:image/jpeg;base64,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'</script>
+</body>
+</html>
